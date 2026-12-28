@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: Organon: Synthesis
+## Notes: Dresses Organon to match the interface you use.
+## Author: Christopher
+## Version: 0.1.0
+## IconTexture: Interface\AddOns\OrganonSynthesis\Media\logo.tga
+## Dependencies: Organon
+## OptionalDeps: FlareUI, EllesmereUI
+## SavedVariables: OrganonSynthesisDB
+## X-License: MIT
+
+Locales\enUS.lua
+Core\Init.lua
+Flavours\FlareUI.lua
+Flavours\EllesmereUI.lua
+Settings\Page.lua
+Core\Boot.lua

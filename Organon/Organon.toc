@@ -1,0 +1,50 @@
+## Interface: 16001
+## Title: Organon
+## Notes: A quiet set of corrections to the interface, built from Blizzard's own atlas. An instrument of intuition.
+## Author: Christopher
+## Version: 0.1.0
+## IconTexture: Interface\AddOns\Organon\Media\logo.tga
+## SavedVariables: OrganonDB
+## X-License: MIT
+## X-Organon-API: 1
+
+Locales\enUS.lua
+Core\Init.lua
+Libs\LibEditMode\namespaced.lua
+Libs\LibEditMode\LibEditMode.lua
+Libs\LibEditMode\pools.lua
+Libs\LibEditMode\widgets\button.lua
+Libs\LibEditMode\widgets\checkbox.lua
+Libs\LibEditMode\widgets\coords.lua
+Libs\LibEditMode\widgets\dialog.lua
+Libs\LibEditMode\widgets\divider.lua
+Libs\LibEditMode\widgets\dropdown.lua
+Libs\LibEditMode\widgets\expander.lua
+Libs\LibEditMode\widgets\extension.lua
+Libs\LibEditMode\widgets\slider.lua
+Libs\LibEditMode\widgets\colorpicker.lua
+Core\Database.lua
+Skin\Atlas.lua
+Skin\Fonts.lua
+Skin\Sounds.lua
+Skin\Skin.lua
+Skin\Themes.lua
+Settings\Widgets.lua
+Settings\Preview.lua
+Settings\ItemList.lua
+Settings\Category.lua
+Settings\Window.lua
+Settings\Panels\About.lua
+Core\Slash.lua
+Modules\Positioning\Nudge.lua
+Modules\Tooltips\WritData.lua
+Modules\Tooltips\Crates.lua
+Modules\Junk\Rules.lua
+Modules\Junk\Window.lua
+Modules\Junk\Incinerator.lua
+Modules\Junk\Lists.lua
+Modules\Junk\Vendor.lua
+Settings\Panels\Junk.lua
+Settings\Panels\Convenience.lua
+Settings\Panels\Tooltips.lua
+Core\Boot.lua

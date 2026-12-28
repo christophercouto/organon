@@ -1,0 +1,10 @@
+-- Changing an option that needs a reload does not error, and the reload bar (with its note) is part of the window.
+local Helpers = dofile("tools/tests/helpers.lua")
+local env, ns = Helpers.load("Organon")
+Helpers.fire(env, "ADDON_LOADED", "Organon")
+ns.SettingsWindow.Show()
+local frame = ns.SettingsWindow.GetFrame()
+ns.SettingsWindow.NeedReload()
+local text = table.concat(Helpers.texts(frame), "\n")
+assert(text:find("Some changes need a reload to take effect.", 1, true), "the reload note is on the window")
+print("PASS: reload bar")

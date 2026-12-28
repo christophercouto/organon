@@ -1,0 +1,24 @@
+## Interface: 16001
+## Title: Organon: Synodia (Looking For Group)
+## Notes: Filters, a wider window and small fixes for Blizzard's own Looking For Group window. Works alone or beside Organon.
+## Author: Christopher
+## Version: 0.1.0
+## IconTexture: Interface\AddOns\OrganonSynodia\Media\logo.tga
+## OptionalDeps: Organon
+## SavedVariables: OrganonSynodiaDB
+## X-License: MIT
+
+Locales\enUS.lua
+Core\Init.lua
+Core\Database.lua
+Modules\Filters.lua
+Modules\SearchGuard.lua
+Modules\GearMenu.lua
+Modules\InlineFilter.lua
+Modules\ExtendedWindow.lua
+Settings\Options.lua
+Settings\Previews.lua
+Settings\OrganonPage.lua
+Settings\BlizzardPage.lua
+Core\Slash.lua
+Core\Boot.lua

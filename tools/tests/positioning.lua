@@ -1,0 +1,233 @@
+-- Positioning bar: pixel maths, Mirror, and the key frame; the toggle defaults to off.
+local Helpers = dofile("tools/tests/helpers.lua")
+local env, ns = Helpers.load("Organon")
+Helpers.fire(env, "ADDON_LOADED", "Organon")
+
+local lib = ns.LibEditMode
+lib.SettingType = { Slider = 1, Dropdown = 2, Checkbox = 3, Expander = "expander" }
+local rows = ns.JunkWindow.EditSettings(lib)
+for _, row in ipairs(rows) do assert(not (row.name or ""):find("Position", 1, true), "no Position section any more") end
+assert(ns.Positioning.OthersEnabled() == false, "Edit Mode Nudge is off by default")
+env.hooksecurefunc = env.hooksecurefunc or function(object, name, hook)
+    local original = object[name]
+    object[name] = function(...) local r = original(...) hook(...) return r end
+end
+_G.hooksecurefunc = env.hooksecurefunc
+env.InCombatLockdown = function() return false end
+env.GetCurrentKeyBoardFocus = function() return nil end
+env.Mixin = env.Mixin or function(target, ...) for _, m in ipairs({ ... }) do for k, v in pairs(m) do target[k] = v end end return target end
+assert(pcall(ns.Positioning.Start), "Start builds the key frame")
+ns.SettingsWindow.Show("Quality of Life")
+local text = table.concat(Helpers.texts(ns.SettingsWindow.GetFrame()), "\n")
+assert(text:find("Edit Mode Nudge", 1, true), "option listed")
+assert(ns.db.convenience.nudgeLayout == "frame", "on the frame by default")
+
+-- the screen maths puts frames where the numbers say (a 1000 x 600 screen)
+env.UIParent.GetWidth = function() return 1000 end
+env.UIParent.GetHeight = function() return 600 end
+env.UIParent.GetEffectiveScale = function() return 1 end
+local function frameAt(cx, cy)
+    local f = { cx = cx, cy = cy, x = 0, y = 0 }
+    function f:GetPoint() return "CENTER", nil, "CENTER", self.x, self.y end
+    function f:GetCenter() return self.cx, self.cy end
+    function f:GetEffectiveScale() return 1 end
+    function f:GetLeft() return self.cx - 100 end
+    function f:GetRight() return self.cx + 100 end
+    function f:GetBottom() return self.cy - 30 end
+    function f:GetTop() return self.cy + 30 end
+    function f:ClearAllPoints() end
+    function f:SetPoint(_, _, _, x, y) self.cx = self.cx + (x - self.x) self.cy = self.cy + (y - self.y) self.x, self.y = x, y end
+    return f
+end
+local f = frameAt(400, 300)
+ns.Positioning.PlaceAt(f, 0, nil)
+assert(f.cx == 500 and f.cy == 300, "0, 0 is the exact middle")
+ns.Positioning.PlaceAt(f, -50, -50)
+assert(f.cx == 250 and f.cy == 150, "-50, -50 is the middle of the bottom left quarter")
+ns.Positioning.PlaceAt(f, 100, 100)
+assert(f.cx == 1000 and f.cy == 600, "100, 100 is the top right corner")
+local reference, other = frameAt(200, 450), frameAt(700, 100)
+ns.Positioning.Mirror(other, reference)
+assert(other.cx == 800 and other.cy == 450, "mirrored across the centre line, same height")
+assert(reference.cx == 200 and reference.cy == 450, "the reference stays put")
+local g = frameAt(400, 300)
+local ax, ay = ns.Positioning.PixelOf(g)
+assert(ax == -100 and ay == 0, "400, 300 is -100, 0 pixels from the middle")
+ns.Positioning.PlaceAtPixel(g, 0, nil)
+assert(g.cx == 500 and g.cy == 300, "0 px is the exact middle")
+ns.Positioning.PlaceAtPixel(g, -250, -150)
+assert(g.cx == 250 and g.cy == 150, "-250, -150 px is the middle of the bottom left quarter")
+ns.Positioning.PlaceAtPixel(g, 501, nil)
+assert(g.cx == 1001, "a pixel past the edge is allowed to be typed")
+env.UIParent.SetAllPoints = env.UIParent.SetAllPoints or function() end
+ns.LibEditMode.isEditing = true
+ns.db.convenience.nudgeDistance = true
+local okDraw, errDraw = pcall(ns.Positioning.DrawZones, frameAt(500, 300))
+ns.db.convenience.nudgeDistance = false
+assert(okDraw, "badges draw: " .. tostring(errDraw))
+-- hovering another frame shows how far its facing edges are from the selected one
+local beside = frameAt(700, 450)   -- 100 to the right of, and 90 above, a frame at 400, 300
+function beside:IsShown() return true end
+ns.LibEditMode.frameSelections = ns.LibEditMode.frameSelections or {}
+ns.LibEditMode.frameSelections[beside] = {}
+_G.GetCursorPosition = function() return 700, 450 end
+env.GetCursorPosition = _G.GetCursorPosition
+local seen, format = {}, string.format
+string.format = function(pattern, a, ...)
+    if pattern:find("pixels between") then seen[#seen + 1] = a end
+    return format(pattern, a, ...)
+end
+ns.db.convenience.nudgeDistance = true
+ns.Positioning.DrawZones(frameAt(400, 300))
+string.format = format
+ns.db.convenience.nudgeDistance = false
+ns.LibEditMode.frameSelections[beside] = nil
+assert(#seen == 6 and seen[5] == 90 and seen[6] == 100, "four edge badges plus the two gaps to the hovered frame: " .. table.concat(seen, ","))
+-- badges never stack, on a small frame in the open or in a corner
+ns.db.convenience.nudgeDistance = true
+for _, at in ipairs({ { 500, 300, 40, 15 }, { 500, 300, 100, 30 }, { 40, 15, 40, 15 }, { 960, 585, 40, 15 } }) do
+    local cx, cy, hw, hh = at[1], at[2], at[3], at[4]
+    local tiny = frameAt(cx, cy)
+    function tiny:GetLeft() return self.cx - hw end
+    function tiny:GetRight() return self.cx + hw end
+    function tiny:GetBottom() return self.cy - hh end
+    function tiny:GetTop() return self.cy + hh end
+    ns.Positioning.DrawZones(tiny)
+    local placed = ns.Positioning.Badges()
+    assert(#placed == 4, "four badges")
+    for i = 1, 4 do
+        for j = i + 1, 4 do
+            local a, c = placed[i], placed[j]
+            assert(math.abs(a.x - c.x) >= (a.width + c.width) / 2 or math.abs(a.y - c.y) >= 20, "badges overlap at " .. cx .. "," .. cy)
+        end
+    end
+end
+ns.db.convenience.nudgeDistance = false
+local sl = frameAt(400, 300)
+ns.Positioning.Slide(sl, "left")
+assert(sl.cx == 100, "slides until its left edge touches the screen edge")
+ns.Positioning.Slide(sl, "down")
+assert(sl.cy == 30, "slides until its bottom edge touches the screen edge")
+ns.Positioning.Slide(sl, "right")
+assert(sl.cx == 900, "slides to the right screen edge")
+-- a Blizzard frame whose art is larger than the frame: Edit Mode's box says where it is seen
+local skinned = frameAt(400, 300)
+skinned.Selection = {
+    GetLeft = function() return skinned.cx - 110 end, GetRight = function() return skinned.cx + 110 end,
+    GetBottom = function() return skinned.cy - 40 end, GetTop = function() return skinned.cy + 40 end,
+    GetEffectiveScale = function() return 1 end,
+}
+ns.Positioning.Slide(skinned, "left")
+assert(skinned.cx == 110, "the art, not the smaller frame, stops at the screen edge")
+ns.Positioning.Slide(skinned, "down")
+assert(skinned.cy == 40, "same at the bottom")
+-- a selection box as Blizzard's template makes it
+local function boxFor(frame)
+    local box = env.CreateFrame("Frame")
+    box.parent, box.system = frame, { GetSystemName = function() return "Their Frame" end }
+    box.ShowSelected = function(self) self.isSelected = true end
+    box.ShowHighlighted = function(self) self.isSelected = false end
+    box.alpha = 1
+    box.GetAlpha = function(self) return self.alpha end
+    box.SetAlpha = function(self, value) self.alpha = value end
+    return box
+end
+-- any Edit Mode library, whatever its name: found by its frameSelections, asked to move its own frames
+local theirs, moved = frameAt(400, 300), nil
+function theirs:IsShown() return true end
+local box = boxFor(theirs)
+local library = { frameSelections = { [theirs] = box }, internal = {
+    MoveParent = function(_, which, dx, dy) moved = which theirs.cx, theirs.cy = theirs.cx + dx, theirs.cy + dy end } }
+env.LibStub = { IterateLibraries = function() return pairs({ ["SomeEditMode-1.0"] = library, ["Other-1.0"] = {} }) end }
+-- and a box on screen that no library lists: its owner's drag handler saves the move
+local stray, saved = frameAt(600, 100), 0
+local strayBox = boxFor(stray)
+strayBox:SetScript("OnDragStop", function() saved = saved + 1 end)
+env.EnumerateFrames = function(after) if not after then return strayBox end end
+ns.Positioning.HookFrames(true)
+env.EnumerateFrames = nil
+ns.Positioning.PlaceAtPixel(theirs, 0, nil)
+assert(moved == box and theirs.cx == 500, "their library moves the frame, so it is saved")
+ns.Positioning.PlaceAtPixel(stray, 0, nil)
+assert(stray.cx == 500 and saved == 1, "a stray frame is saved by its owner")
+
+-- selecting one shows the controls, in both layouts
+local clock = 100
+env.GetTime = function() return clock end
+env.IsShiftKeyDown = function() return false end
+local mouseDown = false
+env.IsMouseButtonDown = function() return mouseDown end
+env.GetCursorPosition = function() return 0, 0 end
+_G.GetCursorPosition = env.GetCursorPosition
+local before = #env.frames
+box:ShowSelected()
+assert(#env.frames == before, "nothing on other addons' frames while Edit Mode Nudge is off")
+ns.db.convenience.editModeNudge = true
+for _, key in ipairs({ "nudgeDistance", "nudgeLines", "nudgeCenter", "nudgeSlide", "nudgeMirror" }) do ns.db.convenience[key] = true end
+local controls
+for _, layout in ipairs({ "frame", "window" }) do
+    ns.db.convenience.nudgeLayout = layout
+    box:ShowHighlighted()
+    box:ShowSelected()
+    controls = ns.Positioning.Controls()
+    assert(controls and controls:IsShown(), "the controls show: " .. layout)
+    assert(controls.title.text == "Their Frame", "named as Edit Mode names it")
+    assert(controls.buttons.slideleft:IsShown() and controls.buttons.mirror:IsShown(), "the options' buttons are there")
+    assert(controls.buttons.stepleft:IsShown() == (layout == "window"), "1 px arrows only in the window")
+    assert(controls.panel:IsShown() == (layout == "window"), "a border only around the window")
+end
+local function tick(seconds) clock = clock + seconds controls:RunScript("OnUpdate", seconds) end
+-- the others dim, the selected one does not
+for _ = 1, 10 do tick(0.1) end
+assert(box.alpha == 1 and math.abs(strayBox.alpha - 0.4) < 0.01, "the other frames step back: " .. strayBox.alpha)
+assert(#ns.Positioning.Badges() == 0, "no gaps while nothing moves")
+-- wheel, then Undo: a burst is one step
+local from = theirs.cy
+for _ = 1, 3 do controls.wheel:RunScript("OnMouseWheel", 1) tick(0.05) end
+assert(theirs.cy == from + 3, "the wheel moves it 1 px a notch")
+assert(#ns.Positioning.Badges() == 4, "gaps while it moves")
+tick(0.3) tick(0.3)
+assert(controls.buttons.undo:IsShown(), "Undo appears")
+controls.wheel:RunScript("OnMouseWheel", -1) tick(0.05) tick(0.6)
+tick(2) tick(0.1)
+assert(#ns.Positioning.Badges() == 0, "the gaps go away again")
+controls.buttons.undo:RunScript("OnClick") tick(0.1)
+assert(theirs.cy == from + 3, "first Undo: the last notch")
+controls.buttons.undo:RunScript("OnClick") tick(0.1)
+assert(theirs.cy == from, "second Undo: the burst before it")
+assert(not controls.buttons.undo:IsShown(), "nothing left to undo")
+-- alignment: the other frame's left edge is at 500 - 100
+theirs.cx, theirs.cy = 502, 400
+local x = ns.Positioning.Aligned(theirs)
+assert(x and x.at == 500 and x.off == 2 or x.at == 400 and x.off == 2, "near a line within 3 px")
+theirs.cx = 500
+assert(ns.Positioning.Aligned(theirs).off == 0, "exact")
+theirs.cx = 720
+assert(ns.Positioning.Aligned(theirs) == nil, "no line when nothing is near")
+-- Mirror: the next frame selected gives the place
+theirs.cx, theirs.cy = 300, 400
+stray.cx, stray.cy = 200, 150
+controls.buttons.mirror:RunScript("OnClick")
+strayBox:ShowSelected()
+assert(theirs.cx == 800 and theirs.cy == 150 and stray.cx == 200, "the first frame moves, the clicked one stays")
+box:ShowHighlighted()
+-- a box another addon hid stays hidden; deselecting restores the rest
+strayBox:ShowHighlighted()
+tick(0.2)
+assert(not controls:IsShown(), "deselected: the controls go")
+assert(box.alpha == 1 and strayBox.alpha == 1, "every frame is back to full")
+strayBox.alpha = 0
+box:ShowSelected()
+for _ = 1, 5 do tick(0.1) end
+assert(strayBox.alpha == 0, "a hidden box stays hidden")
+box:ShowHighlighted() tick(0.2)
+ns.db.convenience.editModeNudge = false
+for _, key in ipairs({ "nudgeDistance", "nudgeLines", "nudgeCenter", "nudgeSlide", "nudgeMirror" }) do ns.db.convenience[key] = false end
+env.LibStub = nil
+for _, key in ipairs({ "nudgeDistance", "nudgeLines", "nudgeCenter", "nudgeSlide", "nudgeMirror" }) do
+    assert(ns.Positioning.Option(key) == false, key .. " is off by default")
+    ns.db.convenience[key] = true
+    assert(ns.Positioning.Option(key) == true, key .. " turns on")
+    ns.db.convenience[key] = false
+end
+print("PASS: positioning controls")
