@@ -228,7 +228,8 @@ blizzard drew it, we use it. no other addon's files are touched.
 
 ## feedback
 
-bugs and ideas are welcome as [issues](../../issues). see [`CONTRIBUTING.md`](CONTRIBUTING.md) before sending code.
+bugs and ideas are welcome as [issues](../../issues). before sending code, read [`CONTRIBUTING.md`](CONTRIBUTING.md): how we
+decide what belongs, and when it is finished. coding agents have their own page, [`AGENTS.md`](AGENTS.md).
 
 ## credits
 
