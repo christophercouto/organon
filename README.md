@@ -2,7 +2,7 @@
 
 <p align="center"><b><a href="#organon-core">core</a></b> · <b><a href="#organon-synodía">synodía</a></b> · <b><a href="#organon-sýnthesis">sýnthesis</a></b> · <a href="#install">install</a></p>
 
-## what it is
+## what is organon
 
 *organon* (/ˈɔːr.ɡə.nɒn/ · or-guh-non), from the ancient greek ὄργανον: "instrument," "tool," "organ of sense." it is
 the title given to aristotle's works on logic, which were never a doctrine so much as the apparatus for thinking clearly.
@@ -11,9 +11,8 @@ here it is a quiet set of corrections to world of warcraft: forever. each one st
 built only from blizzard's own ui atlas. it is finished when it looks like something the game always had. if it still
 looks added, we keep working.
 
-## the ecosystem
-
-one instrument, three parts. each is an addon in its own folder, and everything in it is yours to turn on.
+aristotle's organon was several works under one name. ours is too. organon is the core, and the others are made in its
+manner. each is an addon in its own folder, and everything in it is yours to turn on.
 
 | | | what the name means | what it does | needs |
 |:-:|:--|:--|:--|:--|
