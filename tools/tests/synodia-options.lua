@@ -1,4 +1,4 @@
--- The Looking For Group options that trim the results: Player Level Range, Hide Delisted Groups, Match My Roles; which
+-- The Looking For Group options that trim the results: Player Level Range, Hide Delisted Listings, Only Groups That Need My Role(s); which
 -- filters the gear menu shows; Reset Filters On Login; and the settings page's own Reset buttons.
 local Helpers = dofile("tools/tests/helpers.lua")
 local env, ns = Helpers.load("OrganonSynodia")
@@ -99,9 +99,9 @@ do
     Helpers.fire(e, "ADDON_LOADED", "OrganonSynodia")
     organon.SettingsWindow.Show("Looking For Group")
     local text = table.concat(Helpers.texts(organon.SettingsWindow.GetFrame()), "\n")
-    for _, want in ipairs({ "Extended Window", "Inline Filter Toggles", "Groups List", "Window Scale", "Filters",
-        "Inline Filter Button", "Gear Menu Filters", "Player Level Range", "Reset Filters On Login", "Tweaks",
-        "Hide Delisted Groups", "Match My Roles" }) do
+    for _, want in ipairs({ "Extended Window", "Inline Filter Toggles", "Groups List Side", "Window Scale", "Filters",
+        "Inline Filter Button", "Gear Menu Filters", "Player Level Range", "Reset Filters On Login",
+        "Hide Delisted Listings", "Only Groups That Need My Role(s)" }) do
         assert(text:find(want, 1, true), want)
     end
 end

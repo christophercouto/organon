@@ -41,12 +41,13 @@ local list = ns.JunkRules.Cheapest(4)
 assert(#list == 2 and list[1].id == 2 and list[2].id == 1, "greys only, cheapest first")
 assert(list[1].confirm == false, "grey needs no second click")
 
--- marking: junk lists a white item, keep hides a grey, a green can never be listed
+-- marking: junk lists a white item, keep hides a grey, a green lists only once it is on the list
 ns.JunkRules.SetMark(3, "junk")
 list = ns.JunkRules.Cheapest(4)
 assert(#list == 3 and list[1].id == 3 and list[1].confirm == true, "a marked white item lists and needs confirming")
 ns.JunkRules.SetMark(4, "junk")
-assert(#ns.JunkRules.Cheapest(4) == 3, "a green item is never listed, marked or not")
+assert(#ns.JunkRules.Cheapest(4) == 4, "a green on Marked for Vendor is listed")
+ns.JunkRules.SetMark(4, nil)
 ns.JunkRules.SetMark(2, "keep")
 assert(#ns.JunkRules.Cheapest(4) == 2, "keep hides a grey item")
 
@@ -65,7 +66,14 @@ local withWhite = ns.JunkRules.Cheapest(6)
 local ids = {}
 for _, r in ipairs(withWhite) do ids[r.id] = r end
 assert(ids[3] and ids[3].confirm, "include white lists unmarked white items, needing confirmation")
-assert(not ids[4], "green items are never listed")
+assert(not ids[4], "a green not on Marked for Vendor is never listed")
+ns.JunkRules.SetMark(4, "junk")
+local function green() for _, r in ipairs(ns.JunkRules.Cheapest(6)) do if r.id == 4 then return r end end end
+assert(green() and green().confirm, "a green on Marked for Vendor is listed and takes two clicks")
+ns.db.junk.oneClickQuality = 2
+assert(green().confirm == false, "Up to Green Items: one click")
+ns.db.junk.oneClickQuality = 0
+ns.JunkRules.SetMark(4, nil)
 ns.db.junk.includeWhite = false
 assert(not (function() for _, r in ipairs(ns.JunkRules.Cheapest(6)) do if r.id == 3 then return true end end end)(), "off: unmarked white items stay out")
 
@@ -222,6 +230,46 @@ do
         assert(not src:find('L%["' .. gone .. '"%]'), gone .. " moved to Edit Mode")
     end
 end
+-- every Edit Mode option of the overlay says what it does; the section titles are not options
+do
+    local lib = { SettingType = { Expander = "expander", Slider = "slider", Dropdown = "dropdown", Checkbox = "checkbox" } }
+    local described = 0
+    for _, row in ipairs(ns.JunkWindow.EditSettings(lib)) do
+        if row.kind ~= "expander" then
+            assert(type(row.desc) == "string" and row.desc ~= "", row.name .. " has no description")
+            for line in (row.desc .. "\n"):gmatch("(.-)\n") do assert(#line <= 75, row.name .. ": a line the tooltip would not wrap") end
+            described = described + 1
+        end
+    end
+    assert(described == 13, "all 13 options")
+end
+
+-- the key click adds to a list with the overlay off too, and does nothing while it is Off
+do
+    local e, n = Helpers.load("Organon")
+    local hook
+    e.HandleModifiedItemClick = function() end
+    local realHook = e.hooksecurefunc
+    e.hooksecurefunc = function(name, fn, ...)
+        if name == "HandleModifiedItemClick" then hook = fn return end
+        if realHook then return realHook(name, fn, ...) end
+    end
+    e.IsControlKeyDown = function() return true end
+    e.IsAltKeyDown = function() return true end
+    e.IsShiftKeyDown = function() return false end
+    Helpers.fire(e, "ADDON_LOADED", "Organon")
+    Helpers.fire(e, "PLAYER_LOGIN")
+    assert(hook, "the click is hooked")
+    e.C_Item = { GetItemInfoInstant = function() return 60 end, GetItemInfo = function() end }
+    local j = n.db.junk
+    j.enabled = false
+    hook("item:60")
+    assert(not n.JunkLists.Has("keep", 60), "no keys set: nothing is added")
+    n.JunkLists.SetKey("keep", "ctrl-alt")
+    e.IsShiftKeyDown = function() return false end
+    hook("item:60")
+    assert(n.JunkLists.Has("keep", 60), "added with the overlay off")
+end
 print("PASS: junk page options")
 
 -- the overlay builds from Blizzard's action-bar slot atlases
@@ -244,16 +292,21 @@ do
 end
 print("PASS: junk window looks")
 
--- the marking keys: the default is Ctrl + Alt, another set can be picked, and the exact keys must match
+-- the marking keys: one set for each list, none by default
 do
     local e4, n4 = Helpers.load("Organon")
     e4.OrganonDB = nil
     n4.Database:Initialize()
-    assert(n4.JunkWindow.MarkKey().id == "ctrl-alt", "default marking key is Ctrl + Alt")
-    n4.db.junk.markKey = "alt-shift"
-    assert(n4.JunkWindow.MarkKey().id == "alt-shift", "picked marking key")
-    n4.db.junk.markKey = "bogus"
-    assert(n4.JunkWindow.MarkKey().id == "ctrl-alt", "unknown key falls back to the default")
+    local W, Lists = n4.JunkWindow, n4.JunkLists
+    assert(not W.MarkKey("auto") and not W.MarkKey("junk") and not W.MarkKey("keep"), "no keys until picked")
+    Lists.SetKey("junk", "ctrl-alt")
+    Lists.SetKey("keep", "alt-shift")
+    assert(W.MarkKey("junk").id == "ctrl-alt" and W.MarkKey("keep").id == "alt-shift", "each list has its own keys")
+    Lists.SetKey("auto", "ctrl-alt")
+    assert(W.MarkKey("auto").id == "ctrl-alt" and not W.MarkKey("junk"), "one set of keys, one list")
+    e4.OrganonDB = { junk = { markClick = true, markList = "keep", markKey = "ctrl-shift" } }
+    n4.Database:Initialize()
+    assert(W.MarkKey("keep").id == "ctrl-shift" and n4.db.junk.markClick == nil, "the old single setting carries over")
 end
 print("PASS: junk marking keys")
 
@@ -281,7 +334,7 @@ do
     for _, row in ipairs(rows) do names[#names + 1] = row.name:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") end
     local joined = table.concat(names, "|")
     for _, want in ipairs({ "Size", "Scale", "Icon Size", "Icon Padding", "Stacks Shown", "Text", "Growth", "Visibility",
-                            "Show Prices", "Fading", "Faded Opacity", "Show Speed", "Hide Speed", "Fade Delay" }) do
+                            "Show Prices", "Fading", "Faded Opacity", "Fade In Seconds", "Fade Out Seconds", "Seconds Before Fading" }) do
         assert(joined:find(want, 1, true), "Edit Mode row missing: " .. want)
     end
     -- rows are hidden until their section is opened

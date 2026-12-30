@@ -44,19 +44,19 @@ local function within(levels) return { id = levels, label = string.format(L["Wit
 -- Built when a page is: the saved settings and Blizzard's category names have to be there.
 function Options.Build()
     local F = ns.Filters
-    return {
+    local sections = {
         { title = L["Extended Window"], options = {
             check("extendedWindow", function() ns.ExtendedWindow.Start() end, {
                 id = "extendedWindow", label = L["Extended Window"], reload = true, preview = "extended",
-                desc = L["Makes the Looking For Group window wider on every tab. The Group Browser shows Groups and Players side by side, and Create Listing keeps its categories in view."],
-                tip = L["Uses only Blizzard's own list, rows and scroll bar. Every listing shows once, and the filters apply to both sides."],
+                desc = L["Makes the Looking For Group window wider on every tab. The Group Browser shows Groups and Players side by side, with Send Message and Group Invite at the top. Create Listing keeps its categories in view."],
+                tip = L["Every listing still shows only once. The rows, their tooltips and their right-click menu stay as they are."],
             }),
             check("filterToggles", function() ns.InlineFilter.Update() end, {
                 id = "filterToggles", label = L["Inline Filter Toggles"], child = true, reload = true, preview = "toggles",
                 desc = L["Shows the filters as toggles above the two lists of the Extended Window:\n* Groups: which roles are still open, and whether the group already has a tank or healer\n* Players: Tank, Healer, Damage, and the Classes to show"],
-                tip = L["The filters apply to Blizzard's own list, so nothing is listed twice."],
+                tip = L["The toggles only hide listings from the results. They do not change what the game searches for."],
             }),
-            { id = "groupsSide", kind = "dropdown", label = L["Groups List"], child = true, reload = true, preview = "extended",
+            { id = "groupsSide", kind = "dropdown", label = L["Groups List Side"], child = true, reload = true, preview = "extended",
                 items = { { id = "left", label = L["Left"] }, { id = "right", label = L["Right"] } }, default = "left",
                 get = function() return ns.db.groupsSide end,
                 set = function(value) ns.db.groupsSide = value end,
@@ -82,8 +82,8 @@ function Options.Build()
                 },
                 get = F.GearShown, set = F.SetGearShown, any = ns.GearMenu.IsEnabled,
                 clear = function() for _, key in ipairs(F.GEAR_KEYS) do F.SetGearShown(key, false) end end,
-                desc = L["Which filters Synodia adds to the Group Browser's gear menu, under `Show All Level Ranges`:\n* Playstyle: only groups of one playstyle\n* No Bosses Defeated: only groups on a fresh run\nA `Reset filters` entry comes with them and clears every Synodia filter."],
-                tip = L["The first time you open the gear menu after a reload, close it and open it once more."],
+                desc = L["Which filters are added to the Group Browser's gear menu, under `Show All Level Ranges`:\n* Playstyle: only listings of the playstyle you pick, groups and players alike\n* No Bosses Defeated: only groups that have not defeated a boss yet. Players are not affected\n`Reset filters` is added with them. It clears every filter you picked in the Group Browser, but none of the options on this page."],
+                tip = L["If the filters are missing the first time you open the gear menu, close it and open it once more."],
             },
             { id = "levelRange", kind = "dropdown", label = L["Player Level Range"], preview = "level",
                 items = { { id = 0, label = L["Any Level"] }, within(3), within(5), within(10) }, default = 0,
@@ -96,18 +96,31 @@ function Options.Build()
                 desc = L["Clears the filters you picked in the Group Browser each time you log in. While this is off, they are remembered."],
                 tip = L["A /reload keeps them. The options on this page are never cleared."],
             }),
-        } },
-        { title = L["Tweaks"], options = {
             check("hideDelisted", applyFilter, {
-                id = "hideDelisted", label = L["Hide Delisted Groups"], preview = "delisted",
-                desc = L["Leaves out the greyed-out listings, groups and players alike, that were taken down since your search."],
-                tip = L["A listing that goes while you look at the list is removed once your pointer leaves the window and no row is selected."],
+                id = "hideDelisted", label = L["Hide Delisted Listings"], preview = "delisted",
+                desc = L["Hides the greyed-out listings, groups and players alike, that were taken down since your search. Your own listing is never hidden."],
+                tip = L["A listing taken down while you look at the list is hidden once your pointer leaves the window and no row is selected."],
             }),
             check("matchRoles", applyFilter, {
-                id = "matchRoles", label = L["Match My Roles"], preview = "roles",
+                id = "matchRoles", label = L["Only Groups That Need My Role(s)"], preview = "roles",
                 desc = L["Only lists Groups that still have room for one of the roles you ticked at the top of Create Listing. Players are not affected."],
                 tip = L["With no role ticked, every group shows."],
             }),
         } },
     }
+    -- without Organon, whose Locale page has this choice, Synodia offers it itself
+    if not _G.Organon then
+        sections[#sections + 1] = { title = L["Language"], options = {
+            { id = "language", kind = "dropdown", label = L["Language"], reload = true,
+                items = { { id = "auto", label = L["Automatic"] }, { id = "enUS", label = "English" },
+                    { id = "ptBR", label = "Português (Brasil)" }, { id = "ptPT", label = "Português (Portugal)" },
+                    { id = "esMX", label = "Español (Latinoamérica)" } },
+                default = "auto",
+                get = function() return ns.db.language end,
+                set = function(value) ns.db.language = value end,
+                desc = L["The language Synodia is written in. Automatic follows your game. Words the game supplies, such as class and playstyle names, stay in your game's language. A change takes effect after a reload."],
+            },
+        } }
+    end
+    return sections
 end

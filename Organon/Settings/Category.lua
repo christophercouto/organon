@@ -14,6 +14,9 @@ ns.SettingsUI = SettingsUI
 
 local pages = {}    -- in registration order: { name, build, section, description }
 
+-- pages under this header sit at the bottom left of the list, apart from the features
+SettingsUI.FOOTER = L["About & Locale"]
+
 -- description (optional): one or two lines under the page title.
 function SettingsUI.AddPage(name, build, section, description)
     table.insert(pages, { name = name, build = build, section = section, description = description })

@@ -1,9 +1,9 @@
 -- Organon: Junk rules. Which stacks in the bags may be offered for deleting, and the player's own marks.
 -- Nothing here deletes anything; Window.lua does that, one deliberate click at a time.
 --   marks:  OrganonDB.junk.marks[itemID] = "junk" | "keep" (account-wide, by item ID)
---   listed: a grey item, or one marked junk that is common (white) quality or worse
+--   listed: a grey item, a white one with "Include White Items", or a junk-marked one up to green
 --   never:  a keep-marked item, a quest item or quest starter, an equipment-set item, a locked slot,
---           a bound keepsake with no vendor value (unless the player marked it), anything above common quality
+--           a bound keepsake with no vendor value (unless the player marked it), anything above green, or a green not marked junk
 local _, ns = ...
 
 local Rules = {}
@@ -11,6 +11,7 @@ ns.JunkRules = Rules
 
 local POOR = (Enum and Enum.ItemQuality and Enum.ItemQuality.Poor) or 0
 local COMMON = (Enum and Enum.ItemQuality and Enum.ItemQuality.Common) or 1
+local UNCOMMON = (Enum and Enum.ItemQuality and Enum.ItemQuality.Uncommon) or 2
 local MAX_BAG = (NUM_BAG_SLOTS or 4)
 
 local function settings() return ns.db and ns.db.junk end
@@ -68,8 +69,9 @@ function Rules.Check(bag, slot)
     local quality = info.quality
     if quality == nil then return "pending" end
     local marked = mark == "junk"
-    -- grey always; white when "Include white items" is on or the player marked it; nothing above white, ever
-    if quality > COMMON or (quality > POOR and not marked and not s.includeWhite) then return nil end
+    -- grey always; white when "Include White Items" is on or the player marked it; green only when marked; never better
+    if quality > UNCOMMON or (quality > COMMON and not marked) then return nil end
+    if quality > POOR and not marked and not s.includeWhite then return nil end
     local quest = C_Container.GetContainerItemQuestInfo and C_Container.GetContainerItemQuestInfo(bag, slot)
     if quest and (quest.isQuestItem or quest.questID) then return nil end
     if C_Container.GetContainerItemEquipmentSetInfo and C_Container.GetContainerItemEquipmentSetInfo(bag, slot) then return nil end
@@ -78,7 +80,7 @@ function Rules.Check(bag, slot)
     local value = 0
     local useAuctionator = s.useAuctionPrice and Rules.HasAuctionator()
     if not info.hasNoValue then
-        -- vendor price: the game's, or Auctionator's own vendor cache when "Use Auctionator prices" is on
+        -- vendor price: the game's, or Auctionator's own vendor cache when "Use Auctionator Prices" is on
         local sell = select(11, C_Item.GetItemInfo(id))
         if useAuctionator then sell = Rules.VendorPrice(id) or sell end
         if sell == nil then return "pending" end

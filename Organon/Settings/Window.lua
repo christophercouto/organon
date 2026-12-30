@@ -286,6 +286,15 @@ local function buildSections()
         byKey[page.name] = node
         table.insert(sectionFor(page.section or DEFAULT_SECTION).nodes, node)
     end
+    -- the bottom left header goes last, however early its pages registered
+    local footer = byHeader[ns.SettingsUI.FOOTER]
+    if footer then
+        footer.footer = true
+        for i, section in ipairs(sections) do
+            if section == footer then table.remove(sections, i) break end
+        end
+        table.insert(sections, footer)
+    end
 end
 
 local headers = {}      -- pool of section headers
@@ -317,17 +326,23 @@ function Window.RefreshNav()
         if #section.nodes > 0 then
             shown = shown + 1
             local header = sectionHeader(shown)
+            -- the footer hangs from the bottom of the list, everything else runs down from the top
+            local corner, right = "TOPLEFT", "TOPRIGHT"
+            if section.footer then
+                corner, right = "BOTTOMLEFT", "BOTTOMRIGHT"
+                y = 36 + #section.nodes * (ROW + 2)
+            end
             header:ClearAllPoints()
-            header:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, y)
-            header:SetPoint("TOPRIGHT", nav, "TOPRIGHT", -NAV_INSET, y)
+            header:SetPoint("TOPLEFT", nav, corner, 0, y)
+            header:SetPoint("TOPRIGHT", nav, right, -NAV_INSET, y)
             header.text:SetText(section.header)
             header:Show()
             y = y - 36
             for _, node in ipairs(section.nodes) do
                 local row = node.row or createRow(node)
                 row:ClearAllPoints()
-                row:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, y)
-                row:SetPoint("TOPRIGHT", nav, "TOPRIGHT", -NAV_INSET, y)
+                row:SetPoint("TOPLEFT", nav, corner, 0, y)
+                row:SetPoint("TOPRIGHT", nav, right, -NAV_INSET, y)
                 row:Show()
                 ns.Theme.SetRowState(row, node.name == selected)
                 y = y - ROW - 2

@@ -227,11 +227,12 @@ local function createToggle(spec)
         texture:SetTexture("Interface\\Buttons\\" .. file)
         return texture
     end
-    corner("UI-CheckBox-Up", 2)
+    toggle.box = corner("UI-CheckBox-Up", 2)
     local check = corner("UI-CheckBox-Check", 3)
     local glow = corner("UI-CheckBox-Highlight", 4)
     glow:SetBlendMode("ADD")
     glow:Hide()
+    toggle.check, toggle.glow = check, glow
     function toggle.Refresh()
         local on = spec.get()
         check:SetShown(on)
@@ -261,12 +262,13 @@ local function createRow(browse)
     row:SetPoint("TOPLEFT", browse, "TOPLEFT", 0, ROW_MIDDLE + 13)
     row:SetPoint("BOTTOMRIGHT", browse, "TOPRIGHT", 0, ROW_MIDDLE - 13)
     row:SetFrameLevel((browse.ScrollBox:GetFrameLevel() or 1) + 10)
-    row.toggles = {}
+    row.toggles, row.labels = {}, {}
     local swapped = ns.ExtendedWindow.GroupsOnRight()
     for _, section in ipairs(SECTIONS) do
         local text = row:CreateFontString(nil, "ARTWORK", "GameFontNormal")
         text:SetPoint("LEFT", row, "LEFT", swapped and section.swapped or section.x, 0)
         text:SetText(section.text)
+        row.labels[#row.labels + 1] = text
         for index, spec in ipairs(section) do
             local toggle = createToggle(spec)
             toggle:SetPoint("LEFT", text, "RIGHT", 12 + (index - 1) * STEP, 0)

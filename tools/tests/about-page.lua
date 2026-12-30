@@ -1,4 +1,4 @@
--- /organon opens the window on Home, which shows the version, the license and the privacy statement.
+-- /organon opens the window, and /organon about its About page, which shows the version, the license and the privacy statement.
 local Helpers = dofile("tools/tests/helpers.lua")
 
 local env, ns = Helpers.load("Organon")
@@ -10,6 +10,8 @@ assert(env.SLASH_ORGANON1 == "/organon", "the slash command name")
 env.SlashCmdList.ORGANON("")
 assert(ns.SettingsWindow.IsShown(), "/organon opens the window")
 
+env.SlashCmdList.ORGANON("about")
+assert(ns.SettingsWindow.Selected() == "About", "/organon about opens About")
 local frame = ns.SettingsWindow.GetFrame()
 local text = table.concat(Helpers.texts(frame), "\n")
 assert(text:find("Version", 1, true) and text:find("0.1.0", 1, true), "the version comes from the .toc")
@@ -21,4 +23,4 @@ assert(#env.sent == 0, "Organon sent no addon messages")
 
 env.SlashCmdList.ORGANON("config")
 assert(not ns.SettingsWindow.IsShown(), "/organon config toggles the window closed")
-print("PASS: Home page")
+print("PASS: About page")

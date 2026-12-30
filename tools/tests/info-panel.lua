@@ -5,7 +5,7 @@ do
     local env, ns = Helpers.load("Organon")
     Helpers.fire(env, "ADDON_LOADED", "Organon")
 
-    ns.SettingsWindow.Show()
+    ns.SettingsWindow.Show("About")
     local frame = ns.SettingsWindow.GetFrame()
     local text = table.concat(Helpers.texts(frame), "\n")
     assert(text:find("Point at any option to see what it does.", 1, true), "resting text")

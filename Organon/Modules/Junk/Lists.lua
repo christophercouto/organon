@@ -98,16 +98,19 @@ function Lists.Toggle(view, id, link)
     return view == "auto" and "asked" or "added"
 end
 
--- Which list the key click works on (Lists section of the settings page).
-function Lists.ClickList()
+-- Each list has its own keys for the click, or none ("off"). One set of keys works for one list only.
+function Lists.SetKey(view, combo)
     local s = settings()
-    local view = s and s.markList
-    for _, v in ipairs(Lists.VIEWS) do if v.id == view then return view end end
-    return "junk"
+    if not s then return end
+    if combo ~= "off" then
+        for _, v in ipairs(Lists.VIEWS) do
+            if s.keys[v.id] == combo then s.keys[v.id] = "off" end
+        end
+    end
+    s.keys[view] = combo
 end
 
-function Lists.Click(id, link)
-    local view = Lists.ClickList()
+function Lists.Click(view, id, link)
     local name = link or Lists.Name(id)
     local result = Lists.Toggle(view, id, link)
     if result == "added" then ns:Print(string.format(L["Added %s to %s."], name, Lists.Label(view)))

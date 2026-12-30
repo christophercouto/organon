@@ -13,6 +13,12 @@ ns.FLAVOURS = {
 }
 ns.flavours = {}     -- id -> { Apply = function() }, filled by Flavours/
 
+-- Looking For Group (Synodia's additions to Blizzard's window) has its own choice.
+ns.LFG_FLAVOURS = {
+    { id = "blizzard", label = "Blizzard" },
+    { id = "EllesmereUI", label = "EllesmereUI" },
+}
+
 function ns.IsLoaded(addon)
     return C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded(addon) and true or false
 end
@@ -26,6 +32,20 @@ function ns.GetFlavour()
 end
 
 function ns.SetFlavour(id) ns.db.flavour = id end
+
+function ns.GetLFGFlavour()
+    return ns.db and ns.db.lfgFlavour == "EllesmereUI" and "EllesmereUI" or "blizzard"
+end
+
+function ns.SetLFGFlavour(id) ns.db.lfgFlavour = id end
+
+-- With Organon the player picks it on the Synthesis page. Without Organon there is no page, so installing Synthesis
+-- is the choice, and EllesmereUI's own third-party switch turns it off.
+function ns.StartLFG()
+    if not (ns.lfg and ns.IsLoaded("OrganonSynodia") and ns.IsLoaded("EllesmereUI")) then return end
+    if ns.organon and ns.GetLFGFlavour() ~= "EllesmereUI" then return end
+    ns.lfg.Apply()
+end
 
 -- Fixed at login: changing the choice takes a /reload, so frames never end up half one look and half another.
 function ns.Start()

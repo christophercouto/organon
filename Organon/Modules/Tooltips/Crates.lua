@@ -1,5 +1,5 @@
 -- Organon: what the Tooltips page adds to item tooltips: Waylaid Crates (the cheapest item to fill one with, priced from
--- Auctionator) and Craftsman's Writs (the item's price and where it is handed in). Each option is off until turned on.
+-- Auctionator) and Craftsman's Writs (the price of the item it asks for). Each option is off until turned on.
 local _, ns = ...
 local L = ns.L
 
@@ -41,7 +41,7 @@ local DATA = {
 }
 Crates.DATA = DATA
 
--- the crates' item IDs (ForeverDB), so a crate is known by ID and not by its name
+-- the crates' item IDs (from Wowhead's Forever item pages), so a crate is known by ID and not by its name
 local CRATE_IDS = {
     [248682] = "apprentice herbs",
     [248683] = "apprentice ore",
@@ -109,10 +109,10 @@ end
 
 local function withOwned(text, id)
     local count = owned(id)
-    return count > 0 and text .. " " .. string.format(L["(you have %d)"], count) or text
+    return count > 0 and text .. " " .. string.format(L["(%d)"], count) or text
 end
 
--- "Prices from 2 days ago" for the item a price came from (Show Price Age)
+-- "Price from 2 days ago" for the item a price came from (Show Price Age); the callers ask only while Shift is held
 local function addPriceAge(tooltip, id)
     if ns.db.tooltips.priceAge ~= true then return end
     local v1 = _G.Auctionator and _G.Auctionator.API and _G.Auctionator.API.v1
@@ -185,6 +185,15 @@ function Crates.Money(copper)
     return table.concat(parts, " ")
 end
 
+-- an amount of Merchant's Favor with the currency's own icon, the size of the coins and without the icon's dark rim
+local FAVOR_CURRENCY = 3402
+local FAVOR_ICON = 135725       -- the icon the game gives it, should it not answer yet
+function Crates.FavorText(amount)
+    local ok, info = pcall(function() return C_CurrencyInfo.GetCurrencyInfo(FAVOR_CURRENCY) end)
+    local icon = ok and type(info) == "table" and info.iconFileID or FAVOR_ICON
+    return amount .. "|T" .. icon .. ":14:14:0:0:64:64:5:59:5:59|t"
+end
+
 local function itemName(id)
     local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)
     if not name and GetItemInfo then name = GetItemInfo(id) end
@@ -202,7 +211,7 @@ function Crates.Decorate(tooltip, name, shift, id)
     if not enabled() then return false end
     local bundles = Crates.Lookup(name, id)
     if not bundles then return false end
-    tooltip:AddDoubleLine(L["Merchant's Favor"], tostring(Crates.Favor(name, id)), 1, 0.82, 0, 1, 1, 1)
+    tooltip:AddDoubleLine(L["Merchant's Favor"], Crates.FavorText(Crates.Favor(name, id)), 1, 0.82, 0, 1, 1, 1)
     if not Crates.HasAuctionator() then
         tooltip:AddLine(L["Waylaid Crates need Auctionator for prices."], 0.7, 0.7, 0.7)
         return true
@@ -213,14 +222,20 @@ function Crates.Decorate(tooltip, name, shift, id)
         tooltip:AddLine(L["No Auctionator prices yet: scan the auction house."], 0.7, 0.7, 0.7)
         return true
     end
+    local all = shift and ns.db.tooltips.waylaidCratesAll == true
     for i, o in ipairs(options) do
-        if i > 1 and not shift then break end
+        if i > 1 and not all then break end
         local left, right = optionLine(o)
-        if i == 1 and shift then tooltip:AddDoubleLine(left, right, 0.1, 1, 0.1, 1, 1, 1)      -- the cheapest, among the rest
+        if i == 1 and all then tooltip:AddDoubleLine(left, right, 0.1, 1, 0.1, 1, 1, 1)      -- the cheapest, among the rest
         else tooltip:AddDoubleLine(left, right, 1, 1, 1, 1, 1, 1) end
     end
-    addPriceAge(tooltip, best.id)
+    if shift then addPriceAge(tooltip, best.id) end
     return true
+end
+
+-- Show Item Marks: "always" or "shift" (only while Shift is held), for the crate and the writ items alike
+function Crates.ItemMarks()
+    return ns.db.tooltips.itemMarks == "shift" and "shift" or "always"
 end
 
 -- Mark Crate Items: a line on every item some crate takes
@@ -247,15 +262,36 @@ local function writsEnabled()
     return ns.db and ns.db.tooltips and ns.db.tooltips.craftsmansWrits == true
 end
 
+-- how a writ's name starts, in English, Portuguese and Spanish
+local WRIT_NAMES = { "^%s*[Cc]raftsman'?s Writ:%s*(.-)%s*$", "^%s*Escritura do Artífice:%s*(.-)%s*$",
+                     "^%s*Libranza del artesano:%s*(.-)%s*$" }
+
 function Crates.WritItem(name)
     if type(name) ~= "string" then return nil end
-    local item = name:match("^%s*[Cc]raftsman'?s Writ:%s*(.-)%s*$")
+    local item
+    for _, pattern in ipairs(WRIT_NAMES) do item = item or name:match(pattern) end
     if not item or item == "" then return nil end
     return item
 end
 
+-- The writ list is in English. In another language the game is asked what it calls each of those items; it answers
+-- once it has loaded them, so the ones it does not know yet are asked for.
+local localNames        -- [name in the game's language] = the writ list's entry
+local function localEntry(itemName)
+    if GetLocale() == "enUS" or GetLocale() == "enGB" then return nil end
+    if not (C_Item and C_Item.GetItemNameByID) then return nil end
+    localNames = localNames or {}
+    if localNames[itemName] then return localNames[itemName] end
+    for _, entry in pairs(ns.WritItemIDs or {}) do
+        local name = C_Item.GetItemNameByID(entry[1])
+        if name then localNames[name] = entry
+        elseif C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(entry[1]) end
+    end
+    return localNames[itemName]
+end
+
 function Crates.ResolveItemID(itemName)
-    local listed = ns.WritItemIDs and ns.WritItemIDs[itemName]
+    local listed = ns.WritItemIDs and ns.WritItemIDs[itemName] or localEntry(itemName)
     if listed then return listed[1], listed[2] end
     local known = ns.db.tooltips.writItems
     if type(known) == "table" and known[itemName] then return known[itemName] end
@@ -269,34 +305,16 @@ function Crates.ResolveItemID(itemName)
     end
 end
 
--- Turn-In Location: "off", "shift" (only while Shift is held) or "always"
-function Crates.WritLocation()
-    local mode = ns.db and ns.db.tooltips and ns.db.tooltips.writLocation
-    return (mode == "shift" or mode == "always") and mode or "off"
-end
-
--- Adds the Craftsman's Writ lines (price, then where it is handed in); returns true when it added any.
+-- Adds the Craftsman's Writ price line; returns true when it added one.
 function Crates.DecorateWrit(tooltip, name, priceOf, shift)
     local item = Crates.WritItem(name)
-    if not item then return false end
-    local added = false
-    if writsEnabled() and (priceOf or Crates.HasAuctionator()) then
-        local id, count = Crates.ResolveItemID(item)
-        local price = id and (priceOf or auctionPrice)(id)
-        if price then price = price * (count or 1) end
-        tooltip:AddDoubleLine(withOwned(L["Craftsman's Writ"], id), price and Crates.Money(price) or L["no price"], 1, 0.82, 0, 1, 1, 1)
-        if price then addPriceAge(tooltip, id) end
-        added = true
-    end
-    local mode = Crates.WritLocation()
-    local where = (mode == "always" or (mode == "shift" and shift)) and ns.WritData and ns.WritData[item]
-    if where then
-        if ns.db.tooltips.writCustomer == true then tooltip:AddLine(where[4], 1, 1, 1) end
-        -- the zone, and where the customer stands, lined up under the price
-        tooltip:AddDoubleLine(where[1], string.format("%.1f, %.1f", where[2], where[3]), 1, 1, 1, 1, 1, 1)
-        added = true
-    end
-    return added
+    if not (item and writsEnabled() and (priceOf or Crates.HasAuctionator())) then return false end
+    local id, count = Crates.ResolveItemID(item)
+    local price = id and (priceOf or auctionPrice)(id)
+    if price then price = price * (count or 1) end
+    tooltip:AddDoubleLine(withOwned(L["Craftsman's Writ"], id), price and Crates.Money(price) or L["no price"], 1, 0.82, 0, 1, 1, 1)
+    if price and shift then addPriceAge(tooltip, id) end
+    return true
 end
 
 -- Mark Writ Items: "off", "all" (every item a writ can ask for) or "carried" (only the writs in the bags)
@@ -338,7 +356,7 @@ function Crates.IsWritItem(name, id)
         for item, entry in pairs(ns.WritItemIDs or {}) do writItemNames[entry[1]] = item end
     end
     local listed = id and writItemNames[id]
-    if not listed and type(name) == "string" and ns.WritData and ns.WritData[name] then listed = name end
+    if not listed and type(name) == "string" and ns.WritItemIDs and ns.WritItemIDs[name] then listed = name end
     if not listed then return false end
     if mode == "all" then return true end
     local mine = carriedWrits()
@@ -432,14 +450,16 @@ end
 
 -- whether anything on the Tooltips page is on
 local function anythingOn()
-    return enabled() or writsEnabled() or Crates.WritLocation() ~= "off" or Crates.WritMarks() ~= "off"
+    return enabled() or writsEnabled() or Crates.WritMarks() ~= "off"
         or ns.db.tooltips.markCrateItems == true
 end
 
 -- whether holding Shift changes this item's tooltip
 local function followsShift(name, id)
-    if enabled() and ns.db.tooltips.waylaidCratesAll == true and Crates.Lookup(name, id) then return true end
-    return Crates.WritLocation() == "shift" and Crates.WritItem(name) ~= nil
+    local db = ns.db.tooltips
+    if enabled() and (db.waylaidCratesAll == true or db.priceAge == true) and Crates.Lookup(name, id) then return true end
+    if writsEnabled() and db.priceAge == true and Crates.WritItem(name) then return true end
+    return Crates.ItemMarks() == "shift" and (Crates.IsCrateItem(id) or Crates.IsWritItem(name, id))
 end
 
 local function onItemTooltip(tooltip, data)
@@ -454,10 +474,12 @@ local function onItemTooltip(tooltip, data)
     local shift = IsShiftKeyDown and IsShiftKeyDown() or false
     local before = tooltip.NumLines and tooltip:NumLines() or 0
     local border = borderColor(tooltip)
-    local ok = Crates.Decorate(tooltip, name, shift and ns.db.tooltips.waylaidCratesAll == true, id)
+    local ok = Crates.Decorate(tooltip, name, shift, id)
         or Crates.DecorateWrit(tooltip, name, nil, shift)
-    ok = Crates.DecorateWritItem(tooltip, name, id) or ok
-    ok = Crates.DecorateCrateItem(tooltip, id) or ok
+    if shift or Crates.ItemMarks() == "always" then
+        ok = Crates.DecorateWritItem(tooltip, name, id) or ok
+        ok = Crates.DecorateCrateItem(tooltip, id) or ok
+    end
     if ok then
         -- our lines belong with Auctionator's: right under its Auction line, ahead of any quest lines
         if tooltip.NumLines then
@@ -473,6 +495,8 @@ end
 function Crates.Start()
     if Crates.started then return end
     Crates.started = true
+    -- have the writ items' names ready before the first writ is pointed at
+    if writsEnabled() then localEntry("") end
     if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
         TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, onItemTooltip)
     end

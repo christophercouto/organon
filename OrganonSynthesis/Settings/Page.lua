@@ -46,12 +46,53 @@ local preview = organon.Preview.New(function(canvas)
     return CELL + 8
 end)
 
+-- two of the Extended window's filter toggles, one ticked and one not
+local ROLES = { "groupfinder-icon-role-large-tank", "groupfinder-icon-role-large-heal" }
+local function buildToggle(toggle, index, eui)
+    toggle.built = true
+    local icon = toggle:CreateTexture(nil, "ARTWORK")
+    icon:SetAllPoints()
+    icon:SetAtlas(ROLES[index])
+    local box = toggle:CreateTexture(nil, "ARTWORK", nil, 2)
+    box:SetPoint("CENTER", toggle, "BOTTOMLEFT", 3, 4)
+    local check = toggle:CreateTexture(nil, "ARTWORK", nil, 3)
+    check:SetPoint("CENTER", box, "CENTER")
+    if eui then
+        box:SetSize(12, 12)
+        box:SetColorTexture(0.02, 0.02, 0.02, 1)
+        check:SetSize(6, 6)
+        check:SetColorTexture(0.05, 0.82, 0.62, 1)     -- EllesmereUI's default accent
+    else
+        box:SetSize(19, 19)
+        box:SetTexture("Interface\\Buttons\\UI-CheckBox-Up")
+        check:SetSize(19, 19)
+        check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    end
+    check:SetShown(index == 1)
+end
+
+local lfgPreview = organon.Preview.New(function(canvas)
+    local flavour = ns.GetLFGFlavour()
+    for i = 1, #ROLES do
+        local toggle = canvas:Object(flavour .. i, "Frame")
+        toggle:SetPoint("TOPLEFT", canvas.frame, "TOPLEFT", math.floor(canvas.width / 2) - 34 + (i - 1) * 40, -4)
+        toggle:SetSize(26, 26)
+        if not toggle.built then buildToggle(toggle, i, flavour == "EllesmereUI") end
+    end
+    return 40
+end)
+
 organon.SettingsUI.AddPage(L["Synthesis"], function(content)
     local stack = organon.Widgets.Stack(content, { x = 8, y = -8 })
     stack:Section(L["Flavour"])
-    stack:Dropdown(L["Make Room Overlay"], ns.FLAVOURS, ns.GetFlavour, ns.SetFlavour, true, {
-        desc = L["The look of the Make Room Overlay:\n* Blizzard: action bar slots\n* FlareUI: round slots with a bronze rim\n* EllesmereUI: its own item slots, in your theme and font"],
-        tip = L["A choice other than Blizzard applies only while that addon is loaded."],
+    stack:Dropdown(L["Make Room Overlay Flavour"], ns.FLAVOURS, ns.GetFlavour, ns.SetFlavour, true, {
+        desc = L["How the Make Room Overlay looks. What it does stays the same:\n* Blizzard: action bar slots, as Organon comes\n* FlareUI: round slots with a bronze rim\n* EllesmereUI: its own item slots, in your theme and font\nThe overlay itself is turned on under Bags & Looting."],
+        tip = L["FlareUI and EllesmereUI apply only while that addon is loaded. Otherwise the overlay keeps Blizzard's look."],
         default = "Blizzard", defaultValue = "blizzard", reload = true, preview = preview,
+    })
+    stack:Dropdown(L["Looking For Group Flavour"], ns.LFG_FLAVOURS, ns.GetLFGFlavour, ns.SetLFGFlavour, true, {
+        desc = L["How the parts Synodia adds to the Looking For Group window look:\n* Blizzard: as Synodia comes\n* EllesmereUI: the filters, the Players list and the categories match its Looking For Group skin"],
+        tip = L["Needs Synodia and EllesmereUI, with EllesmereUI's own Looking For Group skin on."],
+        default = "Blizzard", defaultValue = "blizzard", reload = true, preview = lfgPreview,
     })
 end, organon.L["Interface"], L["Match Organon to the interface you use."])

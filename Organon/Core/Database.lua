@@ -9,6 +9,7 @@ ns.Database = Database
 
 local DEFAULTS = {
     dbVersion = DB_VERSION,
+    language = "auto",     -- "auto" (the game's), "enUS", "ptBR", "ptPT" or "esMX"; read by Core/Language.lua
     convenience = {       -- Quality of Life > Convenience
         editModeNudge = false,  -- the positioning controls (X, Y, Undo, arrow keys) on Edit Mode frames; Organon's own frames always have them
         nudgeLayout = "frame",  -- where the controls sit: "frame" (on or beside the selected frame) or "window" (a movable window)
@@ -22,12 +23,11 @@ local DEFAULTS = {
         waylaidCratesAll = false, -- Shift over a crate lists every item it takes
         markCrateItems = false, -- a line on the items crates take
         craftsmansWrits = false, -- hover a Craftsman's Writ: the Auction price of the item it asks for
-        writLocation = "off",   -- where a writ is handed in: "off", "shift" or "always"
-        writCustomer = false,   -- ...with the customer's name
         craftsmansWritItems = false, -- a line on the items writs ask for...
         writItemScope = "all",  -- ..."all" or "carried": only for the writs in the bags
-        countItems = false,     -- "(you have 12)" beside the items a crate or writ asks for
-        priceAge = false,       -- how old Auctionator's price is
+        countItems = false,     -- "(12)", how many the player has, beside the items a crate or writ asks for
+        priceAge = false,       -- how old Auctionator's price is, while Shift is held
+        itemMarks = "always",   -- when the lines on crate and writ items show: "always" or "shift"
         writItems = {},         -- item name -> item ID, learnt the first time the game resolves it
         waylaidCrates = false,  -- hover a Waylaid Crate: the cheapest item to fill it, from Auctionator
     },
@@ -47,15 +47,13 @@ local DEFAULTS = {
         threshold = 4,        -- free slots at or below which Bags Nearly Full shows the overlay
         includeWhite = false, -- list every white item, not only the ones the player marked
         useAuctionPrice = false, -- value stacks at Auctionator's price when it beats the vendor's (needs Auctionator)
-        oneClickQuality = 0,  -- items up to this quality (0 grey, 1 white) delete on one Ctrl + Left Click
+        destroyForLoot = false, -- with the bags full, a loot click destroys the cheapest junk first (needs the overlay on)
+        oneClickQuality = 0,  -- items up to this quality (0 grey, 1 white, 2 green) delete on one Ctrl + Left Click
         showFreeSlots = true,  -- Edit Mode > Text: a "Bag slots free/total" line above the overlay
-        markClick = false,    -- a modifier click puts an item on the list named in markList
-        markKey = "ctrl-alt", -- which one: "ctrl-alt", "ctrl-shift", "alt-shift" or "ctrl-alt-shift"
+        keys = { auto = "off", junk = "off", keep = "off" }, -- the click that adds to each list: "ctrl-alt", ... or "off"
         autoVendor = false,   -- sell the Marked for Vendor items whenever a vendor window opens
-        markList = "junk",    -- the list the key click adds to: "junk", "keep" or "auto"
         marks = {},           -- [itemID] = "junk" | "keep", for every character
         incinerator = {
-            makeRoom = false,   -- on with the overlay: with the bags full, a loot click destroys the cheapest junk first
             list = {},          -- Marked for Destroy, [itemID] = true, for every character
         },
         layouts = {},         -- Edit Mode layout name -> { point, x, y }: where the overlay sits in each layout
@@ -78,9 +76,12 @@ end
 
 function Database:Initialize()
     OrganonDB = OrganonDB or {}
-    -- Turn-In Location came with Craftsman's Writs, on Shift, before it had an option of its own
-    local tips = OrganonDB.tooltips
-    if type(tips) == "table" and tips.craftsmansWrits == true and tips.writLocation == nil then tips.writLocation = "shift" end
     copyDefaults(OrganonDB, DEFAULTS)
+    -- settings from before each list had its own keys
+    local junk = OrganonDB.junk
+    if junk.markClick and junk.keys[junk.markList or "junk"] then
+        junk.keys[junk.markList or "junk"] = junk.markKey or "ctrl-alt"
+    end
+    junk.markClick, junk.markList, junk.markKey = nil, nil, nil
     ns.db = OrganonDB
 end

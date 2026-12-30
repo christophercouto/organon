@@ -74,14 +74,17 @@ previews.white = P.New(function(canvas)
     return slots(canvas, "s", 4, { THREE[1], { icon = "INV_Misc_Rune_01", price = "3s" }, armed({ icon = "INV_Misc_Rune_02", price = "5s" }) }) + 4
 end)
 
-previews.confirm = P.New(function(canvas)
-    return slots(canvas, "s", 4, { THREE[1], THREE[2], armed(THREE[3]) }) + 4
+previews.loot = P.New(function(canvas)
+    local cloak = { icon = "INV_Misc_Cape_01", price = "12c", armed = ns.db.junk.destroyForLoot == true }
+    local y = slots(canvas, "s", 4, { cloak, THREE[2], THREE[3] })
+    canvas:Text("chat", ns.db.junk.destroyForLoot and "|cff4fb3ffOrganon|r: " .. string.format(L["Deleted %s to make room."], L["Frayed Cloak"]) or "", 0, y + 6, "small", { 1, 1, 1 })
+    return y + 24
 end)
 
 previews.oneClick = P.New(function(canvas)
-    local white = (ns.db.junk.oneClickQuality or 0) >= 1
-    local last = { icon = "INV_Misc_Rune_01", price = "1s 20c", armed = not white }
-    return slots(canvas, "s", 4, { THREE[1], last }) + 4
+    local quality = ns.db.junk.oneClickQuality or 0
+    return slots(canvas, "s", 4, { THREE[1], { icon = "INV_Misc_Rune_01", price = "1s 20c", armed = quality < 1 },
+        { icon = "INV_Misc_Rune_02", price = "3s", armed = quality < 2 } }) + 4
 end)
 
 previews.auction = P.New(function(canvas)
@@ -90,13 +93,18 @@ previews.auction = P.New(function(canvas)
         { icon = "INV_Misc_Bone_ElfSkull_01", price = "45c" }, { icon = "INV_Misc_Rune_01", price = "2g 5s" } }) + 4
 end)
 
-previews.mark = P.New(function(canvas)
-    plate(canvas, "tip", 4, 48)
-    canvas:Text("name", L["Frayed Cloak"], 8, 11, "heading", { 1, 1, 1 })
-    canvas:Text("state", L["Marked for Vendor"], 8, 30, "small", RED)
-    canvas:Text("chat", "|cff4fb3ffOrganon|r: " .. string.format(L["Added %s to %s."], L["Frayed Cloak"], L["Marked for Vendor"]), 0, 62, "small", { 1, 1, 1 })
-    return 80
-end)
+-- one preview for each list's keys
+previews.mark = {}
+for _, id in ipairs({ "auto", "junk", "keep" }) do
+    previews.mark[id] = P.New(function(canvas)
+        plate(canvas, "tip", 4, 48)
+        canvas:Text("name", L["Frayed Cloak"], 8, 11, "heading", { 1, 1, 1 })
+        local list, key = ns.JunkLists.Label(id), ns.JunkWindow.MarkKey(id)
+        canvas:Text("state", key and key.label or L["Off"], 8, 30, "small", RED)
+        canvas:Text("chat", key and "|cff4fb3ffOrganon|r: " .. string.format(L["Added %s to %s."], L["Frayed Cloak"], list) or "", 0, 62, "small", { 1, 1, 1 })
+        return 80
+    end)
+end
 
 previews.autoVendor = P.New(function(canvas)
     plate(canvas, "tip", 4, 48)
@@ -106,14 +114,9 @@ previews.autoVendor = P.New(function(canvas)
     return 80
 end)
 
-previews.markKey = P.New(function(canvas)
-    canvas:Text("key", ns.JunkWindow.MarkKey().label, canvas.width / 2, 8, "title", GOLD, "CENTER")
-    return 36
-end)
-
 -- the lists in miniature, with sample items
 previews.lists = P.New(function(canvas)
-    local sample = { { "INV_Misc_Cape_01", "Frayed Cloak" }, { "INV_Misc_Pelt_Wolf_01", "Torn Rat Tail" }, { "INV_Spear_01", "Crude Spear" } }
+    local sample = { { "INV_Misc_Cape_01", L["Frayed Cloak"] }, { "INV_Misc_Pelt_Wolf_01", L["Torn Rat Tail"] }, { "INV_Spear_01", L["Crude Spear"] } }
     local y, rowH = 4, 30
     local bodyH = 3 * rowH + 4
     canvas:Fill("back", 0, y, canvas.width, bodyH, 0.03, 0.025, 0.02, 0.75)
@@ -153,76 +156,64 @@ ns.SettingsUI.AddPage(L["Bags & Looting"], function(content)
     stack:Section(L["Make Room"])
     stack:Checkbox(L["Make Room Overlay"],
         function() return on() end,
-        function(value)
-            ns.db.junk.enabled = value; ns.JunkWindow.Refresh()
-            ns.Incinerator.SetMakeRoom(value)
-        end, true, {
-            desc = L["Helps you clear space fast. An overlay lists your cheapest junk (grey items, and anything on the Marked for Vendor list):\n* Ctrl + Left Click: delete a stack\n* Ctrl + Left Click twice: delete a white item or one on the Marked for Vendor list\n* Middle Click: add it to Marked for Keepsake\nWith your bags full, a click in the loot window first destroys the cheapest of that junk, only if it is worth less than the loot. Turning it on switches off the other addons' junk deleting that you have, and turning it off switches them back on:\n* Polestar: Bag space\n* EllesmereUI: Junk Items window\nItems on the Marked for Destroy list show an Incinerate button above the overlay: one click destroys one stack.\nMove and shape the overlay in `Edit Mode`: scale, icon size, spacing, growth, visibility and fading."],
+        function(value) ns.Incinerator.SetOverlay(value, function() stack:Refresh() end) end, true, {
+            desc = L["Shows your cheapest junk in a small overlay while your bags are nearly full: grey items, and white and green items on the Marked for Vendor list.\n* Ctrl + Left Click: delete a stack. Delete on One Click sets which items need a second click\n* Middle Click: add it to Marked for Keepsake, so it is never listed again\nFor items on the Marked for Destroy list, an Incinerate button appears above the overlay. Each click destroys one stack.\nIf Polestar's Bag space or EllesmereUI's Junk Items window is on, Organon asks before it switches that off. Say no, and the overlay stays off. It is switched back on when you turn the overlay off."],
             default = L["Off"], preview = previews.window,
         })
-    stack:Paragraph(L["Scale, icon size, spacing, growth, visibility and fading are in Edit Mode, in the window's own settings."])
+    stack:Paragraph(L["When the overlay shows, and its size, spacing, growth and fading, are set in Edit Mode, in the overlay's own settings."])
 
-    stack:Checkbox(L["Include white items"],
+    stack:Checkbox(L["Automatically Destroy Least Valuable Item When Bags Are Full"],
+        function() return ns.db.junk.destroyForLoot == true end,
+        function(value) ns.db.junk.destroyForLoot = value end, on, {
+            desc = L["With your bags full, clicking an item in the loot window destroys your least valuable grey or white stack, without asking, so there is room for the loot. This happens only out of combat, and only if that stack is worth less than the loot. A destroyed stack can't be bought back. Green items and items on the Marked for Keepsake list are never destroyed this way."],
+            default = L["Off"], needs = needsWindow, isDisabled = off, preview = previews.loot, wrap = true,
+        })
+    stack:Checkbox(L["Include White Items"],
         function() return ns.db.junk.includeWhite == true end,
         function(value) ns.db.junk.includeWhite = value; ns.JunkWindow.Refresh() end, on, {
-            desc = L["List every white item, not only the ones on the Marked for Vendor list. It still takes two Ctrl + Left Clicks to delete one. Green and better are never listed."],
+            desc = L["Lists every white item in your bags, not only the ones on the Marked for Vendor list. With `Automatically Destroy Least Valuable Item When Bags Are Full` on, looting can then destroy a white item too. Green items are listed only from the Marked for Vendor list."],
             default = L["Off"], needs = needsWindow, isDisabled = off, preview = previews.white,
         })
-    stack:Checkbox(L["Use Auctionator prices"],
+    stack:Checkbox(L["Use Auctionator Prices"],
         function() return ns.db.junk.useAuctionPrice == true end,
         function(value) ns.db.junk.useAuctionPrice = value; ns.JunkWindow.Refresh() end,
         function() return on() and ns.JunkRules.HasAuctionator() end, {
-            desc = L["Values each stack at Auctionator's last scanned auction price, even when it is below the vendor's, so the least valuable junk comes first. Auctionator's vendor prices are used too. Soulbound items and items never scanned keep their vendor price."],
+            desc = L["Values the junk in the overlay at Auctionator's last scanned auction price instead of the vendor's, even when that is lower, so other stacks can come up as your cheapest. It never adds green or better items. Soulbound items and items never scanned keep their vendor price."],
             default = L["Off"], needs = "Auctionator",
             isDisabled = function() return not (on() and ns.JunkRules.HasAuctionator()) end, preview = previews.auction,
         })
-    stack:Dropdown(L["Delete on one click"],
-        { { id = 0, label = L["Grey items"] }, { id = 1, label = L["Grey and white items"] } },
+    stack:Dropdown(L["Delete on One Click"],
+        { { id = 0, label = L["Grey Items"] }, { id = 1, label = L["Up to White Items"] }, { id = 2, label = L["Up to Green Items"] } },
         function() return ns.db.junk.oneClickQuality or 0 end,
         function(value) ns.db.junk.oneClickQuality = value; ns.JunkWindow.Refresh() end, on, {
-            desc = L["Items up to this quality go on one Ctrl + Left Click. Anything above it turns red on the first click and goes on the second."],
-            default = L["Grey items"], needs = needsWindow, isDisabled = off, preview = previews.oneClick,
+            desc = L["Which items in the overlay a single Ctrl + Left Click deletes. Any other item turns red on the first click and is deleted by a second one within 4 seconds. Green items are in the overlay only if they are on the Marked for Vendor list."],
+            default = L["Grey Items"], needs = needsWindow, isDisabled = off, preview = previews.oneClick,
         })
     if not ns.JunkRules.HasAuctionator() then stack:Paragraph(L["Auctionator is not loaded, so prices come from the vendor."]) end
-    stack:Row(L["Confirming a white item"], L["Ctrl + Click twice"], {
-        desc = L["Grey items go on one Ctrl + Left Click. A white item, or one on the Marked for Vendor list, turns red on the first click and goes on the second."],
-        preview = previews.confirm,
-    })
-    stack:Paragraph(L["Quest items, equipment-set items and anything above white quality are never listed."])
+    stack:Paragraph(L["Quest items, equipment-set items and anything above green quality are never listed. Green items are listed only from the Marked for Vendor list."])
 
     stack:Section(L["Lists"])
-    stack:Checkbox(L["Auto-vendor Marked for Vendor items"],
+    stack:Checkbox(L["Auto-vendor Marked for Vendor Items"],
         function() return ns.db.junk.autoVendor == true end,
         function(value) ns.db.junk.autoVendor = value end, true, {
-            desc = L["Sells everything on the Marked for Vendor list when you open a vendor, up to 12 stacks per visit (the game's buyback holds 12). Grey items are sold only if they are on that list too. Hold Shift while opening the vendor to skip it."],
+            desc = L["Sells what is on the Marked for Vendor list when you open a vendor, whatever its quality, up to 12 stacks per visit (the game's buyback holds 12). Grey items that are not on the list are not sold. Hold Shift while opening the vendor to skip it. Works with the Make Room Overlay off too."],
             default = L["Off"], preview = previews.autoVendor,
         })
-    stack:Checkbox(L["Add to lists with a key click"],
-        function() return ns.db.junk.markClick == true end,
-        function(value) ns.db.junk.markClick = value end, on, {
-            desc = L["Hold the keys and click an item in your bags, loot or a chat link to put it on the list chosen below. Clicking it again takes it off. Lists are shared by all your characters."],
-            default = L["Off"], needs = needsWindow, isDisabled = off, preview = previews.mark,
-        })
-    local clickLists = {}
-    for _, view in ipairs(ns.JunkLists.VIEWS) do clickLists[#clickLists + 1] = { id = view.id, label = view.label } end
-    stack:Dropdown(L["List the click adds to"], clickLists,
-        function() return ns.JunkLists.ClickList() end,
-        function(value) ns.db.junk.markList = value end,
-        function() return on() and ns.db.junk.markClick == true end, {
-            desc = L["Which list the key click puts an item on. Clicking an item that is already on it takes it off again:\n* Marked for Vendor: for auto-vendoring\n* Marked for Keepsake: never offered by Make Room Overlay, never destroyed\n* Marked for Destroy: destroyed with the Incinerate button on the Make Room Overlay, one stack per click. You are asked first"],
-            default = L["Marked for Vendor"], needs = L["Add to lists with a key click"],
-            isDisabled = function() return not (on() and ns.db.junk.markClick == true) end, preview = previews.mark,
-        })
-    local keys = {}
+    local keys = { { id = "off", label = L["Off"] } }
     for _, key in ipairs(ns.JunkWindow.MARK_KEYS) do keys[#keys + 1] = { id = key.id, label = key.label } end
-    stack:Dropdown(L["Keys for the list click"], keys,
-        function() return ns.JunkWindow.MarkKey().id end,
-        function(value) ns.db.junk.markKey = value end,
-        function() return on() and ns.db.junk.markClick == true end, {
-            desc = L["The keys you hold for the list click above. Pick another set when the default clashes with another addon."],
-            default = L["Ctrl + Alt + Click"], needs = L["Add to lists with a key click"],
-            isDisabled = function() return not (on() and ns.db.junk.markClick == true) end, preview = previews.markKey,
-        })
+    local keyDesc = {
+        auto = L["Hold these keys and click an item in your bags, in the loot window or in a chat link to put it on Marked for Destroy. Clicking it again takes it off. You are asked before it goes on the list, not when it is destroyed. Picking keys another list uses turns that list's keys off."],
+        junk = L["Hold these keys and click an item in your bags, in the loot window or in a chat link to put it on Marked for Vendor. Clicking it again takes it off. Picking keys another list uses turns that list's keys off."],
+        keep = L["Hold these keys and click an item in your bags, in the loot window or in a chat link to put it on Marked for Keepsake. Clicking it again takes it off. A middle click on a stack in the overlay adds to this list too. Picking keys another list uses turns that list's keys off."],
+    }
+    for _, view in ipairs(ns.JunkLists.VIEWS) do
+        stack:Dropdown(string.format(L["%s Key Click"], view.label), keys,
+            function() local key = ns.JunkWindow.MarkKey(view.id); return key and key.id or "off" end,
+            function(value) ns.JunkLists.SetKey(view.id, value); stack:Refresh() end, true, {
+                desc = keyDesc[view.id], tip = L["Works with the Make Room Overlay off too."],
+                defaultValue = "off", default = L["Off"], preview = previews.mark[view.id],
+            })
+    end
     local listView = ns.JunkLists.VIEWS[1].id
     local viewItems = {}
     for _, view in ipairs(ns.JunkLists.VIEWS) do viewItems[#viewItems + 1] = { id = view.id, label = view.label } end
@@ -230,7 +221,7 @@ ns.SettingsUI.AddPage(L["Bags & Looting"], function(content)
         function() return listView end,
         function(value) listView = value end, {
             title = L["Lists"],
-            desc = L["Your item lists, in one place:\n* Marked for Destroy: destroyed with the Incinerate button on the Make Room Overlay, one stack per click\n* Marked for Vendor: always listed, for auto-vendoring\n* Marked for Keepsake: never listed, never destroyed (a middle click in the overlay adds one too)"],
+            desc = L["What each list does with the items on it:\n* Marked for Destroy: destroyed with the Incinerate button on the Make Room Overlay, one stack per click\n* Marked for Vendor: sold when you open a vendor, if auto-vendor is on. Grey, white and green items are also listed in the overlay\n* Marked for Keepsake: never listed in the overlay, never destroyed or auto-vendored by Organon. A middle click in the overlay adds an item here"],
             tip = L["Drop an item on the box under the list to add it. Take one off with its red cross."],
             default = L["Marked for Destroy"], preview = previews.lists,
         })

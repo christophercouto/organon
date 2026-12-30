@@ -38,6 +38,6 @@ organon.SettingsUI.AddPage(L["Looking For Group"], function(content)
         stack:Section(section.title)
         for _, option in ipairs(section.options) do addOption(stack, option) end
     end
-end, organon.L["Interface"], L["Find groups and players, and list your own."])
+end, organon.L["Interface"], L["Filters and a wider window for Blizzard's own Looking For Group."])
 
 function ns.OpenSettings() organon.SettingsWindow.Show(L["Looking For Group"]) end

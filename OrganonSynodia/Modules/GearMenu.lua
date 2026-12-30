@@ -180,7 +180,7 @@ local function levelMatches(id, range)
     return math.abs(level - own) <= range
 end
 
--- Settings > Match My Roles: the roles ticked on Create Listing, or nil while none is (then nothing is left out).
+-- Settings > Only Groups That Need My Role(s): the roles ticked on Create Listing, or nil while none is (then nothing is left out).
 local ROLE_FIELDS = { tank = "TANK", healer = "HEALER", dps = "DAMAGER" }
 local function ownRoles()
     if not (C_LFGListRoles and C_LFGListRoles.GetRoles) then return nil end
@@ -326,5 +326,5 @@ function ns.commands.filters()
     ns:Print("sort calls:", tostring(GearMenu.sortCalls or 0), "last kept/total:", tostring(GearMenu.lastKept), "/", tostring(GearMenu.lastTotal),
         "players in second list:", #(GearMenu.playerIds or {}))
     local db = ns.db
-    ns:Print("level range:", tostring(db.levelRange), "| hide delisted:", tostring(db.hideDelisted), "| match my roles:", tostring(db.matchRoles))
+    ns:Print("level range:", tostring(db.levelRange), "| hide delisted:", tostring(db.hideDelisted), "| only groups that need my roles:", tostring(db.matchRoles))
 end

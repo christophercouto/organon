@@ -57,15 +57,11 @@ do
     ns.JunkRules.SetMark(41, "junk")
     ns.JunkRules.SetMark(42, "keep")
     assert(#Lists.Ids("auto") >= 1 and Lists.Ids("junk")[1] == 41 and Lists.Ids("keep")[1] == 42 and #Lists.VIEWS == 3, "each list reads its own items")
-    -- the key click works on the chosen list, and a second click takes the item off again
-    ns.db.junk.markList = "keep"
-    assert(Lists.ClickList() == "keep" and Lists.Click(50, "item:50") == "added" and Lists.Has("keep", 50), "click adds to the chosen list")
-    assert(Lists.Click(50, "item:50") == "removed" and not Lists.Has("keep", 50), "click again takes it off")
-    ns.db.junk.markList = "junk"
-    assert(Lists.Click(51, "item:51") == "added" and ns.JunkRules.GetMark(51) == "junk", "junk list marks as junk")
+    -- the key click works on the list it belongs to, and a second click takes the item off again
+    assert(Lists.Click("keep", 50, "item:50") == "added" and Lists.Has("keep", 50), "click adds to that list")
+    assert(Lists.Click("keep", 50, "item:50") == "removed" and not Lists.Has("keep", 50), "click again takes it off")
+    assert(Lists.Click("junk", 51, "item:51") == "added" and ns.JunkRules.GetMark(51) == "junk", "junk list marks as junk")
     Lists.Remove("junk", 51)
-    ns.db.junk.markList = "bogus"
-    assert(Lists.ClickList() == "junk", "an unknown list falls back to junk")
     Lists.Remove("junk", 41)
     assert(#Lists.Ids("junk") == 0, "remove takes an item off")
     Lists.Add("keep", 44)
@@ -95,15 +91,23 @@ do
     slots[0][1] = { itemID = 9, hyperlink = "item:9" }
     local before = #deleted
     ns.db.junk.incinerator.list = { [9] = true }
-    ns.db.junk.incinerator.makeRoom = false
+    ns.db.junk.enabled, ns.db.junk.destroyForLoot = true, false
     ns.Incinerator.MakeRoom(1)
-    assert(#deleted == before, "off: nothing destroyed")
-    ns.db.junk.incinerator.makeRoom = true
+    assert(#deleted == before, "the delete switch off: nothing destroyed")
+    ns.db.junk.enabled, ns.db.junk.destroyForLoot = false, true
+    ns.Incinerator.MakeRoom(1)
+    assert(#deleted == before and not ns.Incinerator.MakeRoomOn(), "the overlay off: nothing destroyed")
+    ns.db.junk.enabled = true
     env.GetTime = function() return 100 end
     local realCheapest = ns.JunkRules.Cheapest
     ns.JunkRules.Cheapest = function() return {} end
     ns.Incinerator.MakeRoom(1)
     assert(#deleted == before, "full bags, no junk: the listed stack is left alone")
+    ns.JunkRules.Cheapest = function() return { { bag = 0, slot = 1, value = 1, quality = 2, link = "item:9" } } end
+    env.C_Item.GetItemInfo = function() return nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 1000 end
+    env.GetTime = function() return 120 end
+    ns.Incinerator.MakeRoom(1)
+    assert(#deleted == before, "a green is never destroyed by looting")
     env.GetTime = function() return 150 end
     env.C_Item.GetItemInfo = function() return nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 1000 end
     ns.JunkRules.Cheapest = function() return { { bag = 0, slot = 1, value = 5, link = "item:9" } } end
@@ -123,12 +127,23 @@ do
     env.Polestar = { Get = function(k) return ps[k] end, Set = function(k, v) ps[k] = v end }
     local euiCfg, applied = { enabled = true }, 0
     env.EllesmereUI = { _JunkItems = { Cfg = function() return euiCfg end, Apply = function() applied = applied + 1 end } }
-    ns.Incinerator.SetMakeRoom(true)
+    ns.db.junk.enabled = false
+    local asked, done = #popups, 0
+    ns.Incinerator.SetOverlay(true, function() done = done + 1 end)
+    local popup = popups[#popups]
+    assert(#popups == asked + 1 and popup.which == "ORGANON_TAKE_OVER", "asks before switching another addon's off")
+    assert(ps["qol.bagSpace"] and euiCfg.enabled and not ns.db.junk.enabled and done == 0, "until yes, and after no, nothing changes")
+    dialogs["ORGANON_TAKE_OVER"].OnAccept(nil, popup.data)
+    assert(ns.db.junk.enabled and done == 1, "yes: the overlay is on")
     assert(ps["qol.bagSpace"] == false and euiCfg.enabled == false and applied == 1, "on: Polestar's bag space and EUI's window go off")
-    ns.Incinerator.SetMakeRoom(false)
+    ns.Incinerator.SetOverlay(false)
+    assert(not ns.db.junk.enabled, "off without asking")
     assert(ps["qol.bagSpace"] == true and euiCfg.enabled == true and applied == 2, "off: they come back")
     env.Polestar, env.EllesmereUI = nil, nil
-    ns.Incinerator.SetMakeRoom(true); ns.Incinerator.SetMakeRoom(false)
+    asked = #popups
+    ns.Incinerator.SetOverlay(true)
+    assert(ns.db.junk.enabled and #popups == asked, "no other addon: nothing to ask")
+    ns.Incinerator.SetOverlay(false)
 end
 print("PASS: incinerator make room")
 

@@ -71,12 +71,16 @@ assert(found, "a Synthesis page in Organon's settings")
 local previews, New = {}, organon.Widgets.Stack
 organon.Widgets.Stack = function()
     return { Section = function() end, Dropdown = function(_, _, items, _, _, _, info)
-        assert(items == ns.FLAVOURS and info.reload and info.defaultValue == "blizzard")
+        assert((items == ns.FLAVOURS or items == ns.LFG_FLAVOURS) and info.reload and info.defaultValue == "blizzard")
         previews[#previews + 1] = info.preview
     end }
 end
 found.build(Helpers.newFrame())
-assert(#previews == 1)
+assert(#previews == 2)
+for _, flavour in ipairs(ns.LFG_FLAVOURS) do
+    ns.SetLFGFlavour(flavour.id)
+    assert(previews[2]:Render(Helpers.newFrame()) and ns.GetLFGFlavour() == flavour.id)
+end
 for _, flavour in ipairs(ns.FLAVOURS) do
     ns.SetFlavour(flavour.id)
     local ok = previews[1]:Render(Helpers.newFrame())

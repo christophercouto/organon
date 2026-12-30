@@ -11,8 +11,9 @@ ns.Database:Initialize()
 
 ns.SettingsWindow.Show()
 local pages = ns.SettingsUI.GetPages()
-assert(#pages == 4, "Home plus three pages registered")
-assert(pages[1].name == "Home" and pages[1].section == nil, "Home sits first, under the default header")
+assert(#pages == 5, "About and Locale plus three pages registered")
+assert(pages[1].name == "About" and pages[2].name == "Locale" and pages[1].section == ns.SettingsUI.FOOTER
+    and pages[2].section == ns.SettingsUI.FOOTER, "About and Locale sit under the bottom header")
 
 local texts = Helpers.texts(ns.SettingsWindow.GetFrame())
 local function indexOf(value)
@@ -25,8 +26,11 @@ assert(indexOf("Organon") < indexOf("Extensions"), "the default header comes fir
 assert(indexOf("Alpha") < indexOf("Extensions"),
     "default pages sit under their header, before the Extensions header")
 assert(indexOf("Zeta") < indexOf("Beta"), "pages keep their registration order")
+assert(indexOf("Beta") < indexOf("About & Locale") and indexOf("About & Locale") < indexOf("About")
+    and indexOf("About") < indexOf("Locale"), "the bottom header comes last, though it registered first")
+assert(ns.SettingsWindow.Selected() == "Alpha", "the window opens on the first page from the top")
 
-assert(not built.alpha and not built.zeta and not built.beta, "pages build only when opened")
+assert(not built.zeta and not built.beta, "pages build only when opened")
 ns.SettingsWindow.Select("Zeta")
 assert(built.zeta and not built.beta, "opening a page builds that page only")
 ns.SettingsWindow.Select("Zeta")

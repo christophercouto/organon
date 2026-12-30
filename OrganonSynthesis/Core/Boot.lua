@@ -11,5 +11,6 @@ frame:SetScript("OnEvent", function(_, event, name)
         ns.db = OrganonSynthesisDB
     else
         ns.Start()
+        ns.StartLFG()
     end
 end)

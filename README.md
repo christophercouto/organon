@@ -18,7 +18,7 @@ manner. each is an addon in its own folder, and everything in it is yours to tur
 |:-:|:--|:--|:--|:--|
 | <img src="assets/logo.png" width="56" alt=""> | **[organon: core](#organon-core)** | the instrument | the foundation, and the small corrections | nothing |
 | <img src="assets/synodia-logo.png" width="56" alt=""> | **[organon: synodía](#organon-synodía)** | a company of travellers | looking for group. the flagship | nothing |
-| <img src="assets/synthesis-logo.png" width="56" alt=""> | **[organon: sýnthesis](#organon-sýnthesis)** | a putting together | dresses organon to match the interface you use | core |
+| <img src="assets/synthesis-logo.png" width="56" alt=""> | **[organon: sýnthesis](#organon-sýnthesis)** | a putting together | dresses organon to match the interface you use | core, or synodía with ellesmereui |
 
 ## organon: core
 
@@ -35,34 +35,35 @@ own. `/organon` opens the settings, a window in the manner of blizzard's own.
 <details>
 <summary><b>make room overlay, item lists, auto-vendor</b></summary>
 
-**the overlay** lists grey items, and anything marked for vendor. with the bags full, a loot click first destroys the
-cheapest of it, only if it is worth less than the loot. it never touches a keepsake.
+**the overlay** lists grey items, and white items marked for vendor. it never touches a keepsake.
 
-- ctrl + click deletes a stack. a white item, or one marked for vendor, turns red on the first click and goes
-  on the second.
+- ctrl + click deletes a stack. delete on one click says which items go at once: grey items as it comes. any other turns
+  red on the first click and goes on the second.
 - middle click puts an item on marked for keepsake.
 - an incinerate button sits above the overlay when something is marked for destroy. each click destroys one
   stack at once. you are asked only when you put an item on the list. the game allows one delete per click, so it
   can't be faster than that.
 - scale, icon size, spacing, growth, fading and the rest are in edit mode, in the overlay's own settings.
-- grey items only by default. green and better are never listed. quest items and equipment sets are left alone.
+- automatically destroy least valuable item when bags are full is its own switch. clicking loot then first destroys your
+  cheapest grey or white stack listed, without asking, out of combat only, and only if it is worth less than the loot.
+- include white items lists the unmarked ones too. green and better are never listed. quest items and equipment sets are left alone.
 - if auctionator is loaded it can price by the last scan instead of the vendor.
-- while it is on it switches off the junk deleting of polestar and ellesmereui, so only one
-  is at work. turning it off puts them back.
+- if polestar or ellesmereui is already deleting junk, organon asks before it switches that off, so only one is at work. say
+  no, and nothing changes. turning the overlay off puts theirs back.
 
 **the lists** say what each item is, in three ways:
 
 - marked for destroy: destroyed with the overlay's incinerate button.
-- marked for vendor: listed in the overlay and sold by auto-vendor.
+- marked for vendor: sold by auto-vendor. grey and white items are listed in the overlay too.
 - marked for keepsake: never offered by the overlay, never destroyed, never auto-vendored.
 
-an item goes on a list with a key click in your bags, loot or a chat link, onto the list chosen in a
-dropdown. clicking it again takes it off. you can also drop an item on the box in the list, and take one off with its
+an item goes on a list with a key click in your bags, loot or a chat link: pick the list in key click adds to. clicking
+it again takes it off. you can also drop an item on the box in the list, and take one off with its
 red cross.
 
 **auto-vendor** sells everything marked for vendor when you open a vendor, up to 12 stacks per
 visit, which is what the game's buyback holds. hold shift to skip it. grey items are sold only
-if they are on that list too.
+if they are on that list too. the lists and auto-vendor work with the overlay off.
 
 </details>
 
@@ -73,29 +74,27 @@ prices come from auctionator's last scan and need auctionator. the rest works wi
 
 **waylaid crates**
 
-- crate prices: the merchant's favor a crate pays, and the cheapest item to fill it with. holding shift can list
-  everything the crate takes, cheapest first. the favor amounts come from players' reports, as the game doesn't show them.
+- crate price and favor: the merchant's favor a crate pays, and the cheapest item to fill it with. the favor amounts come
+  from players' reports, as the game doesn't show them.
+- hold shift for details: everything the crate takes with its price, cheapest first.
 - mark crate items: a line on anything a crate can be filled with, so you keep it for later.
 
 **craftsman's writs**
 
 - writ prices: the price of the item a writ asks for.
-- turn-in location: the zone and coordinates of the customer, always or only while you hold shift, with their name if
-  you want it.
 - mark writ items: a line on the items writs ask for, either every writ or only the ones you carry.
 
 > [craftman's helper](https://github.com/emsw0rth/craftmanshelper) by emsworth is an addon we love. it is a full suite
-> for writs, and it does far more than we do. organon only means to tell you enough at a glance to get you there. if
-> you want the whole experience, and don't mind the full set of features, use craftman's helper.
+> for writs, and it does far more than we do. organon only means to tell you, at a glance, what one will cost. if you
+> want the whole experience, and don't mind the full set of features, use craftman's helper.
 
-<p>
-  <img src="assets/tooltip-writ.png" width="49%" alt="a craftsman's writ tooltip with the price of the item it asks for.">
-  <img src="assets/tooltip-writ-shift.png" width="49%" alt="the same tooltip with shift held: the zone and coordinates of the customer.">
-</p>
+<p align="center"><img src="assets/tooltip-writ.png" width="49%" alt="a craftsman's writ tooltip with the price of the item it asks for."></p>
 
-a craftsman's writ, and the same one with shift held.
+**for both**
 
-two small ones for both: how many of the item you already have, and how old the price is.
+- show item marks: the lines from the two mark options always, or only while you hold shift.
+- show how many you have: how many of the item you already have, such as (12). the price stays that of the full amount.
+- show price age: how many days old the price is, while you hold shift.
 
 </details>
 
@@ -104,17 +103,17 @@ two small ones for both: how many of the item you already have, and how old the 
 
 select a frame in edit mode and the controls appear on it, or in a window you can move. the other frames dim meanwhile.
 
-- x and y in pixels, where 0, 0 is the exact centre of the screen.
+- x and y in pixels, where 0, 0 is the exact center of the screen.
 - arrow keys move it 1 pixel, shift 10. the mouse wheel moves it 1 pixel up or down, with shift left or right.
 - undo, one move at a time.
 
 five extras, each its own option:
 
-- **gaps between frames**: the free space on each side while a frame moves, and the distance to any frame you point at.
-- **alignment lines**: a line when an edge or a centre is level with another frame. nothing is pulled to it.
-- **centering buttons**: center h and center v.
-- **slide to edge**: until it touches the next frame, or the edge of the screen.
-- **mirror button**: the same spot as another frame, on the other side of the screen.
+- **show gaps between frames**: the free space on each side while a frame moves, and the distance to any frame you point at.
+- **show alignment lines**: a line when an edge or a center is level with another frame. nothing is pulled to it.
+- **centering buttons**: center h, left to right, and center v, top to bottom.
+- **slide to edge buttons**: left, right, up and down, until it touches the next frame, or the edge of the screen.
+- **mirror button**: the same height as another frame, as far from the center, on the other side of the screen.
 
 </details>
 
@@ -136,7 +135,7 @@ our flagship. blizzard's own group finder, given the room it needed: the same li
 
 - **extended window**: groups and players side by side, with the filters laid out above them.
 - **standard window**: blizzard's layout as it was, with the same filters in one button.
-- **the small things**: level range, matching your roles, hiding delisted groups.
+- **the small things**: level range, matching your roles, hiding delisted listings.
 
 player names in the pictures are blurred.
 
@@ -180,8 +179,8 @@ filter is on, and clears them.
 - **gear menu filters**: playstyle, and no bosses defeated (only groups on a fresh run). they sit under
   `show all level ranges`, where you would look for them.
 - **player level range**: only players within 3, 5 or 10 levels of yours.
-- **match my roles**: only groups with room for a role you ticked in create listing.
-- **hide delisted groups**: leaves out listings taken down since your search.
+- **only groups that need my role(s)**: groups with room for a role you ticked in create listing.
+- **hide delisted listings**: leaves out groups and players whose listing was taken down since your search.
 - **reset filters on login**: a clean start each time. left off, your filters are remembered.
 
 </details>
@@ -207,10 +206,14 @@ nothing else. so far it dresses the make room overlay, in one of three flavours:
 - **flareui**: round slots with a bronze rim.
 - **ellesmereui**: its own item slots, in your theme and font.
 
+and synodía's parts of the looking for group window, the filters, the players list and the categories, can match
+ellesmereui's skin of that window.
+
 **good to know**
 
-- it needs core. a flavour applies only while the interface it is made for is loaded.
-- pick one in `/organon`, under interface > synthesis. a change takes a reload.
+- the overlay's flavours need core. a flavour applies only while the interface it is made for is loaded.
+- the looking for group flavour needs synodía and ellesmereui. without core, installing sýnthesis turns it on.
+- with core, pick them in `/organon`, under interface > synthesis. a change takes a reload.
 - settings are saved in `OrganonSynthesisDB`.
 
 ## install
@@ -219,7 +222,10 @@ copy the folders you want into `Interface\AddOns\`, inside your `_forever_` fold
 
 - `Organon`: core
 - `OrganonSynodia`: synodía
-- `OrganonSynthesis`: sýnthesis, together with `Organon`
+- `OrganonSynthesis`: sýnthesis, together with `Organon`, or with `OrganonSynodia` for ellesmereui's look
+
+all three speak english, portuguese (brazil or portugal) and latin american spanish, and follow the language of your game
+unless you pick another in the settings.
 
 ## on principle
 
@@ -235,8 +241,9 @@ decide what belongs, and when it is finished. coding agents have their own page,
 
 - [LibEditMode](https://github.com/p3lim-wow/LibEditMode) by p3lim is bundled unmodified, under its own license
   (`Organon/Libs/LibEditMode/LICENSE.txt`).
-- the craftsman's writ item ids come from [wow-classic-items](https://github.com/Nakroma/wow-classic-items) by nakroma
-  (mit). the writ turn-in locations come from conquestcapped.com's public table.
+- craftsman's writs are new in forever, but nearly all of them ask for classic items. the ids of those items come from
+  [wow-classic-items](https://github.com/Nakroma/wow-classic-items) by nakroma (mit). the list of writs comes from
+  wowhead's forever writ guide.
 
 ## status
 

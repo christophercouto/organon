@@ -198,7 +198,7 @@ local function picked(frame)
     picking = nil
     remember(mover, Positioning.PixelOf(mover))
     Positioning.Mirror(mover, frame)
-    ns:Print(L["Frame mirrored across the screen centre."])
+    ns:Print(L["Frame moved to the other side of the screen."])
 end
 
 -- may the bar show for this frame?
@@ -672,7 +672,7 @@ local function build()
         end)
         box:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-            GameTooltip:SetText(L["Pixels from the centre of the screen"], 1, 1, 1)
+            GameTooltip:SetText(L["Pixels from the center of the screen"], 1, 1, 1)
             GameTooltip:AddLine(L["Arrow keys move the frame 1 px, Shift 10 px. Hold to keep moving."], nil, nil, nil, true)
             GameTooltip:AddLine(L["The mouse wheel over the frame moves it 1 px up or down, with Shift left or right."], nil, nil, nil, true)
             GameTooltip:Show()
@@ -731,7 +731,7 @@ local function build()
     buttons.centerv:Bar(0, 0, 14, 1)
     buttons.centerv:Bar(0, 0, 6, 11)
     buttons.mirror = iconButton(frame, L["Mirror"],
-        L["Then click another frame: this one moves to its mirror image, on the other side of the centre line of the screen."],
+        L["Then click another frame. This one moves to the same height on the other side of the screen, as far from the center."],
         function() picking = not picking and current or nil end)
     buttons.mirror:Bar(0, 0, 1, 14)
     buttons.mirror:Arrow("left", -4, 0, 10)

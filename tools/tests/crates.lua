@@ -21,6 +21,9 @@ assert(not C.Decorate(tip, "Waylaid Crate: Apprentice Ore", false), "off by defa
 ns.db.tooltips.waylaidCrates = true
 assert(C.Decorate(tip, "Waylaid Crate: Apprentice Ore", false) and #lines == 2, "favor and the cheapest item")
 lines = {}
+assert(C.Decorate(tip, "Waylaid Crate: Apprentice Ore", true) and #lines == 2, "Shift adds nothing until its option is on")
+lines = {}
+ns.db.tooltips.waylaidCratesAll = true
 assert(C.Decorate(tip, "Waylaid Crate: Apprentice Ore", true) and #lines == 3, "favor + both options")
 assert(not C.Decorate(tip, "Iron Ore", true), "not a crate")
 ns.db.tooltips.waylaidCrates = false
@@ -28,7 +31,7 @@ ns.SettingsWindow.Show("Tooltips")
 local frame = ns.SettingsWindow.GetFrame()
 Helpers.hoverAll(frame)
 local text = table.concat(Helpers.texts(frame), "\n")
-assert(text:find("Crate Prices", 1, true) and text:find("Hold Shift for Details", 1, true), "page and preview")
+assert(text:find("Crate Price and Favor", 1, true) and text:find("Hold Shift for Details", 1, true), "page and preview")
 print("PASS: Waylaid Crates")
 -- Craftsman's Writs
 assert(C.WritItem("Craftsman's Writ: Dark Leather Shoulders") == "Dark Leather Shoulders", "writ name")
@@ -42,32 +45,24 @@ ns.db.tooltips.craftsmansWrits = true
 assert(C.DecorateWrit(wtip, "Craftsman's Writ: Dark Leather Shoulders") and #wl == 1 and wl[1]:find("Craftsman's Writ|", 1, true), "writ line")
 assert(ns.db.tooltips.writItems["Dark Leather Shoulders"] == nil, "the writ list answers before the game lookup")
 print("PASS: Craftsman's Writs")
--- writ items and locations
+-- writ items
 assert(not C.IsWritItem("Dark Leather Shoulders"), "writ items off by default")
 ns.db.tooltips.craftsmansWritItems = true
 assert(C.IsWritItem("Dark Leather Shoulders") and not C.IsWritItem("Linen Cloth"), "any item a writ can ask for")
 local tl = {}
 assert(C.DecorateWritItem({ AddLine = function(_, t) tl[#tl + 1] = t end }, "Dark Leather Shoulders") and tl[1] == "Craftsman's Writ item", "line")
-local sl = {}
-local stip = { AddDoubleLine = function(_, a, b) sl[#sl + 1] = a .. "|" .. b end }
-ns.db.tooltips.writLocation = "shift"
-C.DecorateWrit(stip, "Craftsman's Writ: Dark Leather Shoulders", nil, true)
-assert(#sl == 2 and sl[2] == "Stranglethorn Vale|28.2, 74.4", "shift shows zone and coordinates")
-sl = {}
-C.DecorateWrit(stip, "Craftsman's Writ: Dark Leather Shoulders", nil, false)
-assert(#sl == 1, "no location without shift")
 local count = 0
-for _ in pairs(ns.WritData) do count = count + 1 end
-assert(count == 155, "150 writs plus 4 alternate spellings")
+for _ in pairs(ns.WritItemIDs) do count = count + 1 end
+assert(count == 150, "every writ")
 ns.SettingsWindow.Show("Tooltips")
 Helpers.hoverAll(ns.SettingsWindow.GetFrame())
 assert(table.concat(Helpers.texts(ns.SettingsWindow.GetFrame()), "\n"):find("Mark Writ Items", 1, true), "option on the page")
-print("PASS: Writ items and locations")
+print("PASS: Writ items")
 -- item IDs from the writ list, with the count
 assert(ns.WritItemIDs["Crafted Solid Shot"][2] == 200, "count from the list")
 prices[8069] = 3
 local pl = {}
-C.DecorateWrit({ AddDoubleLine = function(_, a, b) pl[#pl + 1] = b end }, "Craftsman's Writ: Crafted Solid Shot", nil, false)
+C.DecorateWrit({ AddDoubleLine = function(_, a, b) pl[#pl + 1] = b end }, "Craftsman's Writ: Crafted Solid Shot")
 assert(pl[1] and pl[1] ~= "no price", "priced by list ID times count")
 print("PASS: writ item IDs")
 -- crates are known by item ID
@@ -118,13 +113,17 @@ env.Auctionator.API.v1.GetAuctionAgeByItemID = function() return 2 end
 db.waylaidCrates = true
 local function crate(shift) return draw(function(t) C.Decorate(t, "Waylaid Crate: Apprentice Ore", shift, 248683) end) end
 local out = crate(false)
-assert(#out == 2 and out[1] == "Merchant's Favor|5", "the Favor it pays, without Shift")
+assert(#out == 2 and out[1] == "Merchant's Favor|5|T135725:14:14:0:0:64:64:5:59:5:59|t", "the Favor it pays, without Shift")
 assert(out[2]:find("^20 x Tin Ore|%d") , "the cheapest item and its price on one line")
 db.countItems, db.priceAge = true, true
 out = crate(false)
-assert(out[2]:find("20 x Tin Ore (you have 12)|", 1, true) and out[3] == "Price from 2 days ago", "count and age: " .. table.concat(out, ";"))
+assert(out[2] == "20 x Tin Ore (12)|" .. C.Money(800) and #out == 2, "the count leaves the price whole; no age without Shift: " .. table.concat(out, ";"))
 out = crate(true)
-assert(#out == 4 and out[1] == "Merchant's Favor|5" and out[3]:find("20 x Copper Ore", 1, true), "Shift: every item")
+assert(#out == 4 and out[3]:find("20 x Copper Ore", 1, true) and out[4] == "Price from 2 days ago", "Shift: every item and the age")
+local function writ(shift) return draw(function(t) C.DecorateWrit(t, "Craftsman's Writ: Dark Leather Shoulders", function() return 5 end, shift) end) end
+assert(#writ(false) == 1 and #writ(true) == 2, "a writ's price age with Shift only")
+env.C_CurrencyInfo = { GetCurrencyInfo = function(id) return id == 3402 and { iconFileID = 99 } or nil end }
+assert(C.FavorText(5):find("|T99:", 1, true), "the game's own icon for the currency")
 for name, favor in pairs({ ["Apprentice Fabrics"] = 10, ["Journeyman Herbs"] = 10, ["Earthly Expert Herbs"] = 15, ["Expert Parts"] = 30, ["Artisan Ingots"] = 40 }) do
     assert(C.Favor("Waylaid Crate: " .. name) == favor, name)
 end
@@ -132,16 +131,11 @@ for key in pairs(C.DATA) do assert(C.Favor("Waylaid Crate: " .. key), key) end
 assert(not C.IsCrateItem(2770), "crate items off by default")
 db.markCrateItems = true
 assert(C.IsCrateItem(2770) and not C.IsCrateItem(1), "crate items")
--- turn-in location stands on its own, without prices or Auctionator
+-- without Auctionator
 local auctionator = env.Auctionator
 env.Auctionator = nil
-assert(crate(false)[1] == "Merchant's Favor|5", "the Favor needs no Auctionator")
-db.writLocation, db.writCustomer = "always", true
-local function writ(shift) return draw(function(t) C.DecorateWrit(t, "Craftsman's Writ: Dark Leather Shoulders", nil, shift) end) end
-out = writ(false)
-assert(#out == 2 and out[1] == ns.WritData["Dark Leather Shoulders"][4] and out[2]:find("Stranglethorn", 1, true), "customer above the zone")
-db.writLocation = "off"
-assert(#writ(true) == 0, "location off")
+assert(crate(false)[1]:find("^Merchant's Favor|5"), "the Favor needs no Auctionator")
+assert(#draw(function(t) C.DecorateWrit(t, "Craftsman's Writ: Dark Leather Shoulders") end) == 0, "no writ price line")
 env.Auctionator = auctionator
 -- Mark Writ Items: only the writs in the bags
 C.SetWritMarks("carried")
@@ -154,3 +148,31 @@ assert(C.IsWritItem("Blue Overalls"), "every writ item")
 C.SetWritMarks("off")
 assert(C.WritMarks() == "off" and not C.IsWritItem("Blue Overalls"), "marks off")
 print("PASS: crate and writ options")
+
+-- Show Item Marks, and which items follow Shift, through the tooltip itself
+local post, held = nil, false
+local tipLines
+env.Enum = env.Enum or {}
+env.Enum.TooltipDataType = { Item = 0 }
+env.TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) post = fn end }
+env.IsShiftKeyDown = function() return held end
+local gt = Helpers.newFrame()
+rawset(gt, "AddLine", function(_, t) tipLines[#tipLines + 1] = t end)
+rawset(gt, "AddDoubleLine", function(_, a, b) tipLines[#tipLines + 1] = a .. "|" .. b end)
+rawset(gt, "NumLines", false); rawset(gt, "NineSlice", false)
+env.GameTooltip = gt
+C.started = nil
+C.Start()
+local function hover(id, shift) tipLines, held = {}, shift; post(gt, { id = id }); return #tipLines, gt.organonCrate end
+db.waylaidCrates, db.craftsmansWrits, db.markCrateItems = false, false, true
+assert(hover(2770, false) == 1, "marks always show by default")
+db.itemMarks = "shift"
+local n, follows = hover(2770, false)
+assert(n == 0 and follows, "Hold Shift: nothing yet, but Shift redraws it")
+assert(hover(2770, true) == 1, "Hold Shift: the mark")
+n, follows = hover(1, true)
+assert(n == 0 and not follows, "other items are left alone")
+db.waylaidCrates, db.waylaidCratesAll, db.priceAge = true, false, true
+n, follows = hover(248683, false)
+assert(n == 2 and follows and hover(248683, true) == 3, "the age alone makes a crate follow Shift")
+print("PASS: item marks and Shift")

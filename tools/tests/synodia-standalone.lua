@@ -50,8 +50,8 @@ for key, value in pairs({ extendedWindow = false, inlineFilter = false, gearMenu
     assert(env.OrganonSynodiaDB[key] == value, "default: " .. key)
 end
 assert(made.name == "Organon: Synodia" and made.registered == 1)
-assert(table.concat(made.headers, ",") == "Extended Window,Filters,Tweaks")
-assert(#made.rows == 11, "10 options, the gear menu one as two checkboxes, got " .. #made.rows)
+assert(table.concat(made.headers, ",") == "Extended Window,Filters,Language")
+assert(#made.rows == 12, "11 options, the gear menu one as two checkboxes, got " .. #made.rows)
 local byName = {}
 for _, row in ipairs(made.rows) do
     byName[row.setting.name] = row
@@ -60,7 +60,7 @@ end
 local function option(name) return assert(byName[name], name) end
 
 -- dependent options grey out, without an indent
-local child = option("Groups List")
+local child = option("Groups List Side")
 assert(child.parent == option("Extended Window") and child.predicate() == false and not child:IsParentInitializerInLayout())
 assert(option("Inline Filter Button").predicate() == true)
 option("Extended Window").setting.set(true)
@@ -96,7 +96,7 @@ Helpers.fire(both, "ADDON_LOADED", "OrganonSynodia")
 assert(synodia.db.scale == 100, "defaults")
 both.SlashCmdList.ORGANONSYNODIA("")
 local text = table.concat(Helpers.texts(organon.SettingsWindow.GetFrame()), "\n")
-assert(text:find("Groups List", 1, true), "/synodia opens the page in Organon's window")
+assert(text:find("Groups List Side", 1, true), "/synodia opens the page in Organon's window")
 assert(#added.rows == 0, "and there is no second page in Blizzard's options")
 organon.SettingsWindow.BuildAll()
 local pages = 0

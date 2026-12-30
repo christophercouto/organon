@@ -461,6 +461,17 @@ function Widgets.Stack(parent, options)
         label:SetWidth(self.controlX - 24)
         -- a label too long for its room ends in "..." as Blizzard's own do, instead of wrapping onto the next row
         label:SetWordWrap(false)
+        -- an option with wrap = true shows its whole label instead: it wraps, and its row grows to hold the lines
+        self.tall = nil
+        if info and info.wrap then
+            label:SetWordWrap(true)
+            label:SetJustifyH("LEFT")
+            local height = label:GetStringHeight()
+            if type(height) == "number" and height + 12 > self.rowHeight then
+                self.tall = height + 12
+                plate:SetHeight(self.tall - 2)
+            end
+        end
         if info then
             local copy = { title = text }
             for key, value in pairs(info) do copy[key] = value end
@@ -471,7 +482,8 @@ function Widgets.Stack(parent, options)
     end
 
     local function endRow(self)
-        self.y = self.y - self.rowHeight
+        self.y = self.y - (self.tall or self.rowHeight)
+        self.tall = nil
         self.empty = false
     end
 

@@ -1,10 +1,30 @@
--- Organon: the Home page, the first in the list and the one the window opens on: what Organon is, its version,
--- license and privacy.
+-- Organon: the two pages at the bottom left of the list: About (what Organon is, its version, license and privacy)
+-- and Locale (the language).
 local _, ns = ...
 local L = ns.L
 
 local About = {}
 ns.About = About
+
+-- each language is named in its own words, so those names are not translated
+local LANGUAGES = {
+    { id = "auto", label = L["Automatic"] }, { id = "enUS", label = "English" },
+    { id = "ptBR", label = "Português (Brasil)" }, { id = "ptPT", label = "Português (Portugal)" },
+    { id = "esMX", label = "Español (Latinoamérica)" },
+}
+-- the same button in each, for the preview
+local SAMPLES = {
+    enUS = "Open Organon settings", ptBR = "Abrir as configurações do Organon",
+    ptPT = "Abrir as definições do Organon", esMX = "Abrir los ajustes de Organon",
+}
+
+local preview = ns.Preview.New(function(canvas)
+    local id = ns.db.language
+    if id == "auto" then id = GetLocale() end
+    return ns.Preview.Menu(canvas, "language", 4, { width = 240, rows = {
+        { text = SAMPLES[id] or SAMPLES.enUS, kind = "button" },
+    } }) + 4
+end)
 
 local function content(page)
     local stack = ns.Widgets.Stack(page, { x = 8, y = -8 })
@@ -26,6 +46,19 @@ local function content(page)
     stack:EndSection()
 end
 
-ns.SettingsUI.AddPage(L["Home"], content, nil, L["Version, license and privacy information."])
+local function locale(page)
+    local stack = ns.Widgets.Stack(page, { x = 8, y = -8 })
+    stack:Section(L["Language"])
+    stack:Dropdown(L["Language"], LANGUAGES,
+        function() return ns.db.language end,
+        function(value) ns.db.language = value end, true, {
+            desc = L["The language Organon and its add-ons are written in. Automatic follows your game. Words the game supplies, such as class and item names, stay in your game's language. A change takes effect after a reload."],
+            default = L["Automatic"], defaultValue = "auto", reload = true, preview = preview,
+        })
+    stack:EndSection()
+end
 
-function About.Show() ns.SettingsWindow.Show(L["Home"]) end
+ns.SettingsUI.AddPage(L["About"], content, ns.SettingsUI.FOOTER, L["Version, license and privacy information."])
+ns.SettingsUI.AddPage(L["Locale"], locale, ns.SettingsUI.FOOTER, L["Choose the language Organon is written in."])
+
+function About.Show() ns.SettingsWindow.Show(L["About"]) end

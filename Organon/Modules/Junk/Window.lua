@@ -51,7 +51,7 @@ local function cellTooltip(self)
     if e.auction then GameTooltip:AddLine(L["Valued at its Auctionator price"], 1, 0.82, 0) end
     local hint = e.confirm and L["Ctrl + Left Click twice to delete"] or L["Ctrl + Left Click to delete"]
     GameTooltip:AddLine(hint, 1, 0.3, 0.3)
-    GameTooltip:AddLine(L["Middle Click to never list this item"], 0.7, 0.7, 0.7)
+    GameTooltip:AddLine(L["Middle Click to add to Marked for Keepsake"], 0.7, 0.7, 0.7)
     GameTooltip:Show()
 end
 
@@ -190,50 +190,64 @@ function Window.EditSettings(lib)
             set = function(_, value, fromReset) if fromReset then return end open[key] = value and true or nil end }
         for _, item in ipairs(items) do rows[#rows + 1] = item end
     end
-    local function slider(name, key, default, min, max, step, after)
-        return { name = name, kind = T.Slider, default = default, minValue = min, maxValue = max, valueStep = step,
+    local function slider(name, key, default, min, max, step, desc)
+        return { name = name, desc = desc, kind = T.Slider, default = default, minValue = min, maxValue = max, valueStep = step,
             get = function() local v = settings()[key] return v == nil and default or v end,
-            set = function(_, value) settings()[key] = value; (after or apply)() end }
+            set = function(_, value) settings()[key] = value; apply() end }
     end
-    local function dropdown(name, key, default, list, after)
+    local function dropdown(name, key, default, list, desc)
         local values = {}
         for _, v in ipairs(list) do values[#values + 1] = { text = v.label, value = v.id } end
-        return { name = name, kind = T.Dropdown, default = default, values = values,
+        return { name = name, desc = desc, kind = T.Dropdown, default = default, values = values,
             get = function() return settings()[key] or default end,
-            set = function(_, value) settings()[key] = value; (after or apply)() end }
+            set = function(_, value) settings()[key] = value; apply() end }
     end
-    local function checkbox(name, key, default)
-        return { name = name, kind = T.Checkbox, default = default,
+    local function checkbox(name, key, default, desc)
+        return { name = name, desc = desc, kind = T.Checkbox, default = default,
             get = function() local v = settings()[key] if v == nil then return default end return v end,
             set = function(_, value) settings()[key] = value; apply() end }
     end
+    -- desc is the row's tooltip. The library does not wrap it, so a long one carries its own line breaks.
     -- grouping and order: Size (Growth first, then the sliders), Text, Fading
     -- (Visibility first); each section a collapsible title in the frame's dialog
     section("Size", L["Size"], {
-        dropdown(L["Growth"], "growth", "right", Window.GROWTHS),
-        slider(L["Scale"], "scale", 100, 50, 200, 5),
-        slider(L["Icon Size"], "iconSize", 80, 50, 200, 10),
-        slider(L["Icon Padding"], "spacing", 4, 0, 24, 1),
-        slider(L["Stacks Shown"], "itemCount", 4, 1, MAX_CELLS, 1),
+        dropdown(L["Growth"], "growth", "right", Window.GROWTHS,
+            L["The direction the stacks run in, starting from the cheapest."]),
+        slider(L["Scale"], "scale", 100, 50, 200, 5,
+            L["The size of the whole overlay, its text included."]),
+        slider(L["Icon Size"], "iconSize", 80, 50, 200, 10,
+            L["The size of each stack's icon,\nas a percentage of an action bar button."]),
+        slider(L["Icon Padding"], "spacing", 4, 0, 24, 1,
+            L["The space between one stack and the next."]),
+        slider(L["Stacks Shown"], "itemCount", 4, 1, MAX_CELLS, 1,
+            L["The most stacks the overlay lists at once, cheapest first."]),
     })
     section("Text", L["Text"], {
-        checkbox(L["Show Prices"], "showPrices", true),
-        checkbox(L["Show Free Bag Slots"], "showFreeSlots", true),
+        checkbox(L["Show Prices"], "showPrices", true,
+            L["Shows what each stack is worth beside its icon."]),
+        checkbox(L["Show Free Bag Slots"], "showFreeSlots", true,
+            L["Shows how many of your bag slots are free, above the overlay."]),
     })
     section("Fading", L["Fading"], {
         { name = L["Visibility"], kind = T.Dropdown, default = "low",
+            desc = L["When the overlay shows while you carry junk:\n* Always\n* Bags Nearly Full: once few enough bag slots are free\n* Out of Combat: whenever you are not fighting\n* Mouseover: while your mouse is over it\nWhile you carry something on the Marked for Destroy list,\nit shows whichever you pick."],
             values = (function() local v = {} for _, o in ipairs(Window.VISIBILITIES) do v[#v + 1] = { text = o.label, value = o.id } end return v end)(),
             get = function() return Window.Visibility() end,
             set = function(_, value) settings().visibility = value; apply() end },
         (function()
-            local row = slider(L["Free Slots at or Below"], "threshold", 4, 1, 30, 1)
+            local row = slider(L["Free Slots at or Below"], "threshold", 4, 1, 30, 1,
+                L["The overlay shows once you have\nthis many free bag slots or fewer."])
             row.hidden = function() return Window.Visibility() ~= "low" end   -- only for Bags Nearly Full
             return row
         end)(),
-        slider(L["Faded Opacity"], "fadedOpacity", 0, 0, 100, 5),
-        slider(L["Show Speed"], "showSpeed", 0.2, 0, 2, 0.1),
-        slider(L["Hide Speed"], "hideSpeed", 0.4, 0, 2, 0.1),
-        slider(L["Fade Delay"], "fadeDelay", 0, 0, 5, 0.5),
+        slider(L["Faded Opacity"], "fadedOpacity", 0, 0, 100, 5,
+            L["How visible the overlay stays once it has faded out,\nin percent. At 0 it is gone."]),
+        slider(L["Fade In Seconds"], "showSpeed", 0.2, 0, 2, 0.1,
+            L["How long the overlay takes to appear.\nAt 0 it appears at once."]),
+        slider(L["Fade Out Seconds"], "hideSpeed", 0.4, 0, 2, 0.1,
+            L["How long the overlay takes to fade out.\nAt 0 it goes at once."]),
+        slider(L["Seconds Before Fading"], "fadeDelay", 0, 0, 5, 0.5,
+            L["How long the overlay waits, once it is no longer needed,\nbefore it starts to fade out."]),
     })
     -- no Position section: Organon's positioning bar shows under the frame while it is selected
     return rows
@@ -368,7 +382,7 @@ local function layout(limit)
     frame:SetScale(scale)
 end
 
--- Fading: the window moves toward its target opacity, in Show Speed seconds up and Hide Speed seconds down, and
+-- Fading: the window moves toward its target opacity, in Fade In Seconds up and Fade Out Seconds down, and
 -- lets the mouse through while it is faded out.
 local alphaNow, target, waited = 0, 0, 0
 
@@ -479,7 +493,7 @@ function Window.ResetPosition()
     if frame then applyPosition() end
 end
 
--- Marking: a modifier click (Ctrl + Alt by default) --------------------------------------------------
+-- Marking: a modifier click (its own keys for each list) --------------------------------------------------
 -- the key combinations the player can pick: ctrl, alt, shift held (exactly these, no others)
 Window.MARK_KEYS = {
     { id = "ctrl-alt", label = L["Ctrl + Alt + Click"], ctrl = true, alt = true, shift = false },
@@ -488,27 +502,32 @@ Window.MARK_KEYS = {
     { id = "ctrl-alt-shift", label = L["Ctrl + Alt + Shift + Click"], ctrl = true, alt = true, shift = true },
 }
 
-function Window.MarkKey()
-    local id = ns.db and ns.db.junk and ns.db.junk.markKey
+-- the keys picked for one list, or nil when it has none
+function Window.MarkKey(view)
+    local s = settings()
+    local id = s and s.keys[view]
     for _, key in ipairs(Window.MARK_KEYS) do if key.id == id then return key end end
-    return Window.MARK_KEYS[1]
+    return nil
 end
 
-local function markKeyDown()
-    local key = Window.MarkKey()
+local function markKeyDown(key)
     return (IsControlKeyDown() and true or false) == key.ctrl
         and (IsAltKeyDown() and true or false) == key.alt
         and (IsShiftKeyDown() and true or false) == key.shift
 end
 
 local function onModifiedClick(link)
-    local s = settings()
-    if not (enabled() and s.markClick) or type(link) ~= "string" then return end
-    if not markKeyDown() then return end
-    local id = C_Item.GetItemInfoInstant and C_Item.GetItemInfoInstant(link)
-    if not id then return end
-    ns.JunkLists.Click(id, link)
-    Window.Refresh()
+    if not settings() or type(link) ~= "string" then return end
+    for _, view in ipairs(ns.JunkLists.VIEWS) do
+        local key = Window.MarkKey(view.id)
+        if key and markKeyDown(key) then
+            local id = C_Item.GetItemInfoInstant and C_Item.GetItemInfoInstant(link)
+            if not id then return end
+            ns.JunkLists.Click(view.id, id, link)
+            Window.Refresh()
+            return
+        end
+    end
 end
 
 function Window.Start()

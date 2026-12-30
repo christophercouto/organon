@@ -120,16 +120,16 @@ ns.SettingsUI.AddPage(L["Quality of Life"], function(content)
     local function nudgeOn() return ns.Positioning.OthersEnabled() end
     stack:Checkbox(L["Edit Mode Nudge"], nudgeOn,
         function(value) ns.db.convenience.editModeNudge = value end, true, {
-            desc = L["Adds positioning controls to the frame you select in Edit Mode, Blizzard's or any addon's:\n* X and Y in pixels from the middle of the screen: 0, 0 is the exact centre\n* Arrow keys move the frame 1 pixel, Shift 10\n* The mouse wheel over the frame moves it 1 pixel up or down, with Shift left or right\n* Undo, one move at a time\nThe other frames dim meanwhile. The options below add more. Organon's own frames always have the controls."],
+            desc = L["Adds positioning controls to the frame you select in Edit Mode, Blizzard's or another addon's:\n* X and Y in pixels from the center of the screen, where 0, 0 is the exact center\n* Arrow keys move the frame 1 pixel, with Shift 10\n* The mouse wheel over the frame moves it 1 pixel up or down, with Shift left or right\n* Undo takes back one move at a time\nWhile a frame is selected, the others are dimmed. The controls show only in Edit Mode. Organon's own frames always have these controls, also with this off."],
             tip = L["Open Edit Mode and select a frame."],
             default = L["Off"], preview = nudgePreview,
         })
-    stack:Dropdown(L["Controls appear"],
-        { { id = "frame", label = L["On the selected frame"] }, { id = "window", label = L["In a movable window"] } },
+    stack:Dropdown(L["Where Controls Appear"],
+        { { id = "frame", label = L["On the Selected Frame"] }, { id = "window", label = L["In a Movable Window"] } },
         function() return ns.db.convenience.nudgeLayout end,
         function(value) ns.db.convenience.nudgeLayout = value end, nudgeOn, {
-            desc = L["Where the Edit Mode Nudge controls go:\n* On the selected frame: inside it, or beside it when it is small. They hide while you drag it\n* In a movable window: drag it anywhere, it opens there next time. It also has arrow buttons for 1 pixel steps"],
-            default = L["On the selected frame"], preview = layoutPreview,
+            desc = L["Where the Edit Mode Nudge controls are shown:\n* On the Selected Frame: inside it, or just above or below it when it is small. They hide while you drag the frame\n* In a Movable Window: it stays where you drag it. It also has arrow buttons that move the frame 1 pixel, with Shift 10"],
+            default = L["On the Selected Frame"], preview = layoutPreview,
             needs = L["Edit Mode Nudge"], isDisabled = function() return not nudgeOn() end,
         })
     -- the extras belong to Edit Mode Nudge and are greyed while it is off
@@ -140,19 +140,19 @@ ns.SettingsUI.AddPage(L["Quality of Life"], function(content)
                 needs = L["Edit Mode Nudge"], isDisabled = function() return not nudgeOn() end,
             })
     end
-    option("nudgeDistance", L["Show gaps between frames"],
+    option("nudgeDistance", L["Show Gaps Between Frames"],
         L["Shows a small number on each edge of the selected frame while it moves: the free space in pixels to the next frame or the edge of the screen. Point at another frame to see, beside your mouse, how far it is from the selected one. Hover an edge number to see which frame it is measured to."],
         distancePreview)
-    option("nudgeLines", L["Alignment lines"],
-        L["While the selected frame moves, shows a line where one of its edges or its centre is in line with another frame, or with the middle of the screen. Faint when it is within 3 pixels, bright when it is exact. The frame is never pulled to it."],
+    option("nudgeLines", L["Show Alignment Lines"],
+        L["While the selected frame moves, shows a line where its edges or its center line up with another frame's, or its center with the center of the screen. The line is faint within 3 pixels and bright when it is exact. The frame is never pulled to it."],
         linesPreview)
-    option("nudgeCenter", L["Centering buttons"],
-        L["Adds Center H and Center V buttons. Each puts the frame on the middle of the screen along that axis."],
+    option("nudgeCenter", L["Centering Buttons"],
+        L["Adds two buttons to the Edit Mode Nudge controls. Center H puts the selected frame in the middle of the screen from left to right, Center V from top to bottom."],
         centerPreview)
-    option("nudgeSlide", L["Slide to edge"],
-        L["Adds Left, Right, Up and Down buttons. Each slides the selected frame until the frame itself touches the next frame or the edge of the screen, whichever comes first."],
+    option("nudgeSlide", L["Slide to Edge Buttons"],
+        L["Adds four buttons to the Edit Mode Nudge controls: left, right, up and down. Each slides the selected frame until it touches the next frame or the edge of the screen, whichever comes first."],
         slidePreview)
-    option("nudgeMirror", L["Mirror button"],
-        L["Adds a Mirror button. Press it, then click another frame: the selected frame moves to the mirror image of that one, on the other side of the centre line of the screen."],
+    option("nudgeMirror", L["Mirror Button"],
+        L["Adds a Mirror button to the Edit Mode Nudge controls. Press it, then click another frame: the selected frame moves to the same height on the other side of the screen, as far from the center as the frame you clicked. The frame you clicked stays where it is."],
         mirrorPreview)
-end, L["Interface"], L["Small helpers for everyday use."])
+end, L["Interface"], L["Place frames exactly in Edit Mode."])

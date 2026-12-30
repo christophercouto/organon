@@ -122,6 +122,8 @@ end
 
 -- Returns env, ns, and with options.with the other addon's ns as well.
 --   options.stopAfter: the last file to run (for tests of one piece)
+--   options.locale: the game's language, enUS unless given
+--   options.saved: saved variables by name, in place before the files run
 --   options.with: an addon that loads first, into the same environment, e.g. Helpers.load("OrganonSynodia", { with = "Organon" })
 function Helpers.load(folder, options)
     options = options or {}
@@ -145,6 +147,8 @@ function Helpers.load(folder, options)
         if not parent then table.insert(env.frames, frame) end
         return frame
     end
+    env.GetLocale = function() return options.locale or "enUS" end
+    for name, value in pairs(options.saved or {}) do env[name] = value end      -- saved settings, there before any file
     env.C_AddOns = { GetAddOnMetadata = function(name, field) return tocField(name, field) end }
     env.C_Timer = { After = function() end }
     local function trap(name) return function() table.insert(env.sent, name); error(name .. " must never be called", 0) end end
