@@ -46,7 +46,7 @@ end
 function GearMenu.FilterEnabled()
     local db = ns.db
     return db and (db.gearMenu == true or db.inlineFilter == true or db.filterToggles == true or db.extendedWindow == true
-        or db.hideDelisted == true or db.matchRoles == true or (db.levelRange or 0) > 0)
+        or db.hideDelisted == true or (db.levelRange or 0) > 0)
 end
 
 local registered = {}
@@ -180,29 +180,6 @@ local function levelMatches(id, range)
     return math.abs(level - own) <= range
 end
 
--- Settings > Only Groups That Need My Role(s): the roles ticked on Create Listing, or nil while none is (then nothing is left out).
-local ROLE_FIELDS = { tank = "TANK", healer = "HEALER", dps = "DAMAGER" }
-local function ownRoles()
-    if not (C_LFGListRoles and C_LFGListRoles.GetRoles) then return nil end
-    local ok, roles = pcall(C_LFGListRoles.GetRoles)
-    if not ok or type(roles) ~= "table" then return nil end
-    local mine = {}
-    for field, role in pairs(ROLE_FIELDS) do
-        if roles[field] then mine[#mine + 1] = role end
-    end
-    return #mine > 0 and mine or nil
-end
-
-local function hasRoomFor(id, roles)
-    if not C_LFGList.GetSearchResultMemberCounts then return true end
-    local ok, counts = pcall(C_LFGList.GetSearchResultMemberCounts, id)
-    if not ok or type(counts) ~= "table" then return true end
-    for _, role in ipairs(roles) do
-        if roleOpen(counts, role, 5) then return true end
-    end
-    return false
-end
-
 -- The Players that were taken out of Blizzard's list on the last pass (Extended window only): the second list shows them.
 GearMenu.playerIds = {}
 
@@ -219,7 +196,6 @@ function GearMenu.FilterResults(results)
     local db = ns.db
     local hideDelisted = db.hideDelisted == true
     local range = db.levelRange or 0
-    local roles = db.matchRoles == true and ownRoles() or nil
     -- group and player filters only apply while the button or the toggles that show them are there
     local shown = ns.InlineFilter.IsOn()
     local groupFilters = shown and F.GroupCount() > 0
@@ -228,7 +204,7 @@ function GearMenu.FilterResults(results)
     local players = {}
     GearMenu.playerIds = players
     if want == nil and not fresh and not groupFilters and not playerFilters and not split
-        and not hideDelisted and range <= 0 and not roles then return end
+        and not hideDelisted and range <= 0 then return end
     local kept = 0
     local count = #results
     for i = 1, count do
@@ -239,7 +215,6 @@ function GearMenu.FilterResults(results)
             if want ~= nil and info.generalPlaystyle ~= want then keep = false end
             local category = categoryFor(info)
             if hideDelisted and info.isDelisted and not info.hasSelf then keep = false end
-            if keep and category == 2 and roles and not hasRoomFor(id, roles) then keep = false end
             if keep and category == 1 and range > 0 and not levelMatches(id, range) then keep = false end
             if keep and category == 2 and fresh and bossDefeated(id) then keep = false end
             if keep and category == 2 and groupFilters then keep = GearMenu.GroupMatches(id) end
@@ -326,5 +301,5 @@ function ns.commands.filters()
     ns:Print("sort calls:", tostring(GearMenu.sortCalls or 0), "last kept/total:", tostring(GearMenu.lastKept), "/", tostring(GearMenu.lastTotal),
         "players in second list:", #(GearMenu.playerIds or {}))
     local db = ns.db
-    ns:Print("level range:", tostring(db.levelRange), "| hide delisted:", tostring(db.hideDelisted), "| only groups that need my roles:", tostring(db.matchRoles))
+    ns:Print("level range:", tostring(db.levelRange), "| hide delisted:", tostring(db.hideDelisted))
 end

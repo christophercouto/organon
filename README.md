@@ -35,7 +35,7 @@ own. `/organon` opens the settings, a window in the manner of blizzard's own.
 <details>
 <summary><b>make room overlay, item lists, auto-vendor</b></summary>
 
-**the overlay** lists grey items, and white items marked for vendor. it never touches a keepsake.
+**the overlay** lists grey items, and white and green items marked for vendor. it never touches a keepsake.
 
 - ctrl + click deletes a stack. delete on one click says which items go at once: grey items as it comes. any other turns
   red on the first click and goes on the second.
@@ -46,7 +46,8 @@ own. `/organon` opens the settings, a window in the manner of blizzard's own.
 - scale, icon size, spacing, growth, fading and the rest are in edit mode, in the overlay's own settings.
 - automatically destroy least valuable item when bags are full is its own switch. clicking loot then first destroys your
   cheapest grey or white stack listed, without asking, out of combat only, and only if it is worth less than the loot.
-- include white items lists the unmarked ones too. green and better are never listed. quest items and equipment sets are left alone.
+- include white items lists the unmarked ones too. nothing above green is ever listed. quest items and equipment sets are
+  left alone.
 - if auctionator is loaded it can price by the last scan instead of the vendor.
 - if polestar or ellesmereui is already deleting junk, organon asks before it switches that off, so only one is at work. say
   no, and nothing changes. turning the overlay off puts theirs back.
@@ -54,11 +55,11 @@ own. `/organon` opens the settings, a window in the manner of blizzard's own.
 **the lists** say what each item is, in three ways:
 
 - marked for destroy: destroyed with the overlay's incinerate button.
-- marked for vendor: sold by auto-vendor. grey and white items are listed in the overlay too.
+- marked for vendor: sold by auto-vendor. grey, white and green items are listed in the overlay too.
 - marked for keepsake: never offered by the overlay, never destroyed, never auto-vendored.
 
-an item goes on a list with a key click in your bags, loot or a chat link: pick the list in key click adds to. clicking
-it again takes it off. you can also drop an item on the box in the list, and take one off with its
+an item goes on a list with a key click in your bags, loot or a chat link. each list has keys of its own, off until
+you pick them. clicking it again takes it off. you can also drop an item on the box in the list, and take one off with its
 red cross.
 
 **auto-vendor** sells everything marked for vendor when you open a vendor, up to 12 stacks per
@@ -135,7 +136,7 @@ our flagship. blizzard's own group finder, given the room it needed: the same li
 
 - **extended window**: groups and players side by side, with the filters laid out above them.
 - **standard window**: blizzard's layout as it was, with the same filters in one button.
-- **the small things**: level range, matching your roles, hiding delisted listings.
+- **the small things**: level range, and hiding delisted listings.
 
 player names in the pictures are blurred.
 
@@ -179,7 +180,6 @@ filter is on, and clears them.
 - **gear menu filters**: playstyle, and no bosses defeated (only groups on a fresh run). they sit under
   `show all level ranges`, where you would look for them.
 - **player level range**: only players within 3, 5 or 10 levels of yours.
-- **only groups that need my role(s)**: groups with room for a role you ticked in create listing.
 - **hide delisted listings**: leaves out groups and players whose listing was taken down since your search.
 - **reset filters on login**: a clean start each time. left off, your filters are remembered.
 

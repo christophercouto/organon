@@ -19,7 +19,6 @@ local DEFAULTS = {
     levelRange = 0,            -- only Players within this many levels of you; 0 = everyone
     resetOnLogin = false,      -- clear the filters at every login (not on /reload)
     hideDelisted = false,      -- leave out listings that were taken down since the search
-    matchRoles = false,        -- only Groups with room for one of the player's own roles
     menuTag = nil,    -- learned from Blizzard's gear menu the first time it opens
 }
 

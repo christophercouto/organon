@@ -101,11 +101,6 @@ function Options.Build()
                 desc = L["Hides the greyed-out listings, groups and players alike, that were taken down since your search. Your own listing is never hidden."],
                 tip = L["A listing taken down while you look at the list is hidden once your pointer leaves the window and no row is selected."],
             }),
-            check("matchRoles", applyFilter, {
-                id = "matchRoles", label = L["Only Groups That Need My Role(s)"], preview = "roles",
-                desc = L["Only lists Groups that still have room for one of the roles you ticked at the top of Create Listing. Players are not affected."],
-                tip = L["With no role ticked, every group shows."],
-            }),
         } },
     }
     -- without Organon, whose Locale page has this choice, Synodia offers it itself

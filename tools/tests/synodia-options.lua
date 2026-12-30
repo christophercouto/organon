@@ -1,4 +1,4 @@
--- The Looking For Group options that trim the results: Player Level Range, Hide Delisted Listings, Only Groups That Need My Role(s); which
+-- The Looking For Group options that trim the results: Player Level Range, Hide Delisted Listings; which
 -- filters the gear menu shows; Reset Filters On Login; and the settings page's own Reset buttons.
 local Helpers = dofile("tools/tests/helpers.lua")
 local env, ns = Helpers.load("OrganonSynodia")
@@ -25,8 +25,6 @@ env.C_LFGList = {
     GetSearchResultEncounterInfo = function(id) if id == 1 then return { "Boss" } end end,
 }
 env.UnitLevel = function() return 60 end
-local roles = {}
-env.C_LFGListRoles = { GetRoles = function() return roles end }
 local function run() local list = { 20, 1, 2, 3, 11, 12, 13 }; env.LFGBrowseUtil_SortSearchResults(list); return table.concat(list, ",") end
 local ALL = "20,1,2,3,11,12,13"
 
@@ -36,14 +34,6 @@ assert(run() == "20,1,2,3,11,13", "only players near your level; an unknown leve
 db.levelRange = 10
 assert(run() == ALL)
 db.levelRange = 0
-
-db.matchRoles = true
-assert(run() == ALL, "no role ticked: nothing is left out")
-roles = { tank = true, dps = true }
-assert(run() == "20,1,3,11,12,13", "groups with room for a tank or damage")
-roles = { healer = true }
-assert(run() == "20,2,11,12,13")
-db.matchRoles = false
 
 db.hideDelisted = true
 delisted = { [2] = true, [12] = true, [20] = true }
@@ -101,7 +91,7 @@ do
     local text = table.concat(Helpers.texts(organon.SettingsWindow.GetFrame()), "\n")
     for _, want in ipairs({ "Extended Window", "Inline Filter Toggles", "Groups List Side", "Window Scale", "Filters",
         "Inline Filter Button", "Gear Menu Filters", "Player Level Range", "Reset Filters On Login",
-        "Hide Delisted Listings", "Only Groups That Need My Role(s)" }) do
+        "Hide Delisted Listings" }) do
         assert(text:find(want, 1, true), want)
     end
 end

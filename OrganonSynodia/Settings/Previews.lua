@@ -136,14 +136,6 @@ Previews.delisted = listPreview(L["Groups"], function()
     }
 end)
 
-Previews.roles = listPreview(L["Groups"], function()
-    return {
-        { L["Dire Maul"], L["Needs a healer"] },
-        { L["Scholomance"], L["Needs a tank"], ns.db.matchRoles and "gone" or nil },
-        { L["Stratholme"], L["Needs a healer"] },
-    }
-end)
-
 Previews.level = listPreview(L["Players"], function()
     local range = ns.db.levelRange or 0
     local own = UnitLevel and UnitLevel("player")

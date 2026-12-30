@@ -51,7 +51,7 @@ for key, value in pairs({ extendedWindow = false, inlineFilter = false, gearMenu
 end
 assert(made.name == "Organon: Synodia" and made.registered == 1)
 assert(table.concat(made.headers, ",") == "Extended Window,Filters,Language")
-assert(#made.rows == 12, "11 options, the gear menu one as two checkboxes, got " .. #made.rows)
+assert(#made.rows == 11, "10 options, the gear menu one as two checkboxes, got " .. #made.rows)
 local byName = {}
 for _, row in ipairs(made.rows) do
     byName[row.setting.name] = row
