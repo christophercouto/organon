@@ -18,7 +18,7 @@ manner. each is an addon in its own folder, and everything in it is yours to tur
 |:-:|:--|:--|:--|:--|
 | <img src="assets/logo.png" width="56" alt=""> | **[organon: core](#organon-core)** | the instrument | the foundation, and the small corrections | nothing |
 | <img src="assets/synodia-logo.png" width="56" alt=""> | **[organon: synodía](#organon-synodía)** | a company of travellers | looking for group. the flagship | nothing |
-| <img src="assets/synthesis-logo.png" width="56" alt=""> | **[organon: sýnthesis](#organon-sýnthesis)** | a putting together | dresses organon to match the interface you use | core, or synodía with ellesmereui |
+| <img src="assets/synthesis-logo.png" width="56" alt=""> | **[organon: sýnthesis](#organon-sýnthesis)** | a putting together | skins modules and addons within the organon ecosystem | what it skins |
 
 ## organon: core
 
@@ -199,8 +199,8 @@ filter is on, and clears them.
 
 *sýnthesis* (sin-thuh-sis), from the ancient greek σύνθεσις: *syn*, together, and *thesis*, a placing.
 
-organon looks like blizzard's interface. if yours doesn't, sýnthesis dresses organon to match it. it adds skins, and
-nothing else. so far it dresses the make room overlay, in one of three flavours:
+organon looks like blizzard's interface. if yours doesn't, sýnthesis skins the modules and addons within the organon
+ecosystem to match it. it adds skins, and nothing else. so far it dresses the make room overlay, in one of three flavours:
 
 - **blizzard**: organon as it comes. the default.
 - **flareui**: round slots with a bronze rim.

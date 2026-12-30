@@ -25,7 +25,7 @@ when two solutions both work, take the one that adds less.
 |:--|:--|
 | `Organon/` | core. depends on no other addon |
 | `OrganonSynodia/` | looking for group. runs alone, or as a page of core's settings |
-| `OrganonSynthesis/` | skins for other interfaces. needs core or synodia |
+| `OrganonSynthesis/` | skins for modules and addons within the organon ecosystem |
 | `*/Core/` | startup, saved settings and their defaults |
 | `*/Modules/` | the features |
 | `*/Settings/` | the options and their previews |
