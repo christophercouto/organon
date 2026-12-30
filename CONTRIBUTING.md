@@ -17,7 +17,7 @@ before anything else, decide where a change belongs.
 |:--|:--|:--|
 | `Organon` (core) | small corrections to the game's own interface | nothing |
 | `OrganonSynodia` | looking for group | nothing. it works beside core, never because of it |
-| `OrganonSynthesis` | skins that match organon to another interface | core |
+| `OrganonSynthesis` | skins that match organon to another interface | core or synodia |
 
 anything made for one particular interface goes in synthesis. core and synodia look like blizzard's, and nothing else.
 

@@ -212,7 +212,7 @@ ellesmereui's skin of that window.
 **good to know**
 
 - the overlay's flavours need core. a flavour applies only while the interface it is made for is loaded.
-- the looking for group flavour needs synodía and ellesmereui. without core, installing sýnthesis turns it on.
+- the looking for group flavour needs synodía and ellesmereui. with synodía alone, installing sýnthesis turns it on.
 - with core, pick them in `/organon`, under interface > synthesis. a change takes a reload.
 - settings are saved in `OrganonSynthesisDB`.
 
