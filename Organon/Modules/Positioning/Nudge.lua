@@ -77,6 +77,15 @@ local function round(value, places)
     return math.floor(value * m + 0.5) / m
 end
 
+-- The game hides some values of unit frames from addons ("secret"): they can be passed on, but not compared or added.
+local function secret(...)
+    if not issecretvalue then return false end
+    for i = 1, select("#", ...) do
+        if issecretvalue((select(i, ...))) then return true end
+    end
+    return false
+end
+
 -- Screen maths --------------------------------------------------------------------------------
 local function screenSize()
     local scale = UIParent:GetEffectiveScale()
@@ -87,21 +96,26 @@ end
 -- frame; a frame from an Edit Mode library is its own art.
 local function artOf(frame)
     local box, library = selectionOf(frame)
-    if box and not library and box == frame.Selection and box.GetLeft and box:GetLeft() then return box end
+    if box and not library and box == frame.Selection and box.GetLeft then
+        local left = box:GetLeft()
+        if secret(left) or left then return box end
+    end
     return frame
 end
 
 -- the centre of a frame in screen pixels
 local function centreOf(frame)
     local art = artOf(frame)
+    local scale = art:GetEffectiveScale()
     local cx, cy
     if art == frame then
         cx, cy = frame:GetCenter()
+        if secret(cx, cy, scale) or not cx then return end
     else
-        cx, cy = (art:GetLeft() + art:GetRight()) / 2, (art:GetBottom() + art:GetTop()) / 2
+        local l, r, b, t = art:GetLeft(), art:GetRight(), art:GetBottom(), art:GetTop()
+        if secret(l, r, b, t, scale) or not (l and r and b and t) then return end
+        cx, cy = (l + r) / 2, (b + t) / 2
     end
-    if not cx then return end
-    local scale = art:GetEffectiveScale()
     return cx * scale, cy * scale
 end
 
@@ -224,15 +238,18 @@ local zones   -- the badge layer, built on first use
 local function boundsOf(frame)
     frame = artOf(frame)
     local l, r, b, t = frame:GetLeft(), frame:GetRight(), frame:GetBottom(), frame:GetTop()
-    if not (l and r and b and t) then return end
-    local k = frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local scale = frame:GetEffectiveScale()
+    if secret(l, r, b, t, scale) or not (l and r and b and t) then return end
+    local k = scale / UIParent:GetEffectiveScale()
     return l * k, r * k, b * k, t * k
 end
 
 local function otherFrames(except)
     local list = {}
     eachFrame(function(frame)
-        if frame == except or not frame.GetLeft or (frame.IsShown and not frame:IsShown()) then return end
+        if frame == except or not frame.GetLeft then return end
+        local shown = not frame.IsShown or frame:IsShown()
+        if secret(shown) or not shown then return end
         if boundsOf(frame) then list[#list + 1] = frame end
     end)
     return list
@@ -535,7 +552,12 @@ local function dimOthers(elapsed)
     if not Positioning.OthersEnabled() then return end
     eachFrame(function(frame, box)
         if not box.SetAlpha or not box.GetAlpha then return end
-        local alpha = box:GetAlpha() or 1
+        local alpha = box:GetAlpha()
+        if secret(alpha) then
+            alpha = dims[box]              -- unreadable: go on from what we gave it
+            if not alpha then return end   -- never ours: leave it, it may be hidden on purpose
+        end
+        alpha = alpha or 1
         if dims[box] and math.abs(alpha - dims[box]) > 0.02 then dims[box] = nil return end   -- someone else changed it
         if not dims[box] and alpha < 0.99 then return end
         local target = (frame == current or frame == pointed or picking) and 1 or DIM
@@ -548,7 +570,8 @@ local function dimOthers(elapsed)
 end
 local function undim()
     for box, alpha in pairs(dims) do
-        if math.abs((box:GetAlpha() or 1) - alpha) <= 0.02 then box:SetAlpha(1) end
+        local seen = box:GetAlpha()
+        if secret(seen) or math.abs((seen or 1) - alpha) <= 0.02 then box:SetAlpha(1) end
         dims[box] = nil
     end
 end

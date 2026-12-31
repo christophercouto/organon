@@ -103,6 +103,19 @@ function Options.Build()
             }),
         } },
     }
+    -- only worth a section while there is an interface to match
+    local skin = ns.Skins.Available()
+    if skin then
+        sections[#sections + 1] = { title = L["Appearance"], options = {
+            { id = "appearance", kind = "dropdown", label = L["Window Appearance"], reload = true, preview = "appearance",
+                items = { { id = "auto", label = L["Automatic"] }, { id = "blizzard", label = "Blizzard" } }, default = "auto",
+                get = function() return ns.db.appearance end,
+                set = function(value) ns.db.appearance = value end,
+                desc = L["How the parts Synodia adds to the Looking For Group window look:\n* Automatic: matches the interface addon you have loaded\n* Blizzard: as Synodia comes"],
+                tip = string.format(L["Automatic is matching %s. A skin that addon puts on Blizzard's own window is switched off there, not here."], skin.addon),
+            },
+        } }
+    end
     -- without Organon, whose Locale page has this choice, Synodia offers it itself
     if not _G.Organon then
         sections[#sections + 1] = { title = L["Language"], options = {

@@ -1,5 +1,6 @@
--- Organon: what the Tooltips page adds to item tooltips: Waylaid Crates (the cheapest item to fill one with, priced from
--- Auctionator) and Craftsman's Writs (the price of the item it asks for). Each option is off until turned on.
+-- Organon: what the Tooltips page adds to item tooltips, for Waylaid Crates: the Merchant's Favor one pays and the cheapest
+-- item to fill it with, priced from Auctionator. Each option is off until turned on.
+-- The tooltip hook at the end also draws the Craftsman's Writ lines of Writs.lua.
 local _, ns = ...
 local L = ns.L
 
@@ -97,6 +98,8 @@ local function auctionPrice(id)
     return nil
 end
 
+Crates.AuctionPrice = auctionPrice
+
 local function secret(value) return issecretvalue ~= nil and issecretvalue(value) end
 
 -- how many of an item the player has, bags and bank; 0 while the game hides it
@@ -178,20 +181,51 @@ function Crates.Money(copper)
     copper = math.floor(copper + 0.5)
     local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
     local parts = {}
-    if g > 0 then parts[#parts + 1] = g .. ICON.g end
-    if s > 0 or g > 0 then parts[#parts + 1] = s .. ICON.s end
+    if g > 0 then parts[#parts + 1] = g .. " " .. ICON.g end
+    if s > 0 or g > 0 then parts[#parts + 1] = s .. " " .. ICON.s end
     -- always end on copper, like Auctionator's own lines, so the right edges line up
-    parts[#parts + 1] = c .. ICON.c
+    parts[#parts + 1] = c .. " " .. ICON.c
     return table.concat(parts, " ")
 end
 
--- an amount of Merchant's Favor with the currency's own icon, the size of the coins and without the icon's dark rim
+-- An amount of Merchant's Favor with the currency's own icon. A coin's picture is smaller than its 14 wide file, empty at
+-- the right: the icon fills its own, so it is drawn at 12, then 2 of the coin file's empty right edge.
+-- The icon is a coin on a square, and an icon inside a text cannot be cut round. So where a frame can hold it, the text
+-- only keeps the room and PlaceFavorIcon lays the icon over it, behind a round mask; elsewhere it stays square.
 local FAVOR_CURRENCY = 3402
 local FAVOR_ICON = 135725       -- the icon the game gives it, should it not answer yet
-function Crates.FavorText(amount)
+local EMPTY = "|TInterface\\MoneyFrame\\UI-CopperIcon:12:%d:0:0:16:16:15:16:0:16|t"
+local function favorIcon()
     local ok, info = pcall(function() return C_CurrencyInfo.GetCurrencyInfo(FAVOR_CURRENCY) end)
-    local icon = ok and type(info) == "table" and info.iconFileID or FAVOR_ICON
-    return amount .. "|T" .. icon .. ":14:14:0:0:64:64:5:59:5:59|t"
+    return ok and type(info) == "table" and info.iconFileID or FAVOR_ICON
+end
+function Crates.FavorText(amount, frame)
+    if frame and frame.CreateMaskTexture then return amount .. " " .. EMPTY:format(14) end
+    return amount .. " |T" .. favorIcon() .. ":12:12:0:0:64:64:5:59:5:59|t" .. EMPTY:format(2)
+end
+
+local favorIcons = setmetatable({}, { __mode = "k" })       -- [frame] = the icon laid over its Favor line
+function Crates.PlaceFavorIcon(frame, line)
+    local icon = favorIcons[frame]
+    if not icon then
+        icon = frame:CreateTexture(nil, "OVERLAY")
+        icon:SetSize(12, 12)
+        icon:SetTexCoord(5 / 64, 59 / 64, 5 / 64, 59 / 64)
+        local mask = frame:CreateMaskTexture()
+        mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        mask:SetPoint("CENTER", icon, "CENTER")
+        mask:SetSize(11.2, 11.2)        -- the coin inside the square
+        icon:AddMaskTexture(mask)
+        favorIcons[frame] = icon
+    end
+    icon:SetTexture(favorIcon())
+    icon:ClearAllPoints()
+    icon:SetPoint("RIGHT", line, "RIGHT", -2, 0)
+    icon:Show()
+    return icon
+end
+local function hideFavorIcon(frame)
+    if favorIcons[frame] then favorIcons[frame]:Hide() end
 end
 
 local function itemName(id)
@@ -211,7 +245,7 @@ function Crates.Decorate(tooltip, name, shift, id)
     if not enabled() then return false end
     local bundles = Crates.Lookup(name, id)
     if not bundles then return false end
-    tooltip:AddDoubleLine(L["Merchant's Favor"], Crates.FavorText(Crates.Favor(name, id)), 1, 0.82, 0, 1, 1, 1)
+    tooltip:AddDoubleLine(L["Merchant's Favor"], Crates.FavorText(Crates.Favor(name, id), tooltip), 1, 0.82, 0, 1, 1, 1)
     if not Crates.HasAuctionator() then
         tooltip:AddLine(L["Waylaid Crates need Auctionator for prices."], 0.7, 0.7, 0.7)
         return true
@@ -233,7 +267,7 @@ function Crates.Decorate(tooltip, name, shift, id)
     return true
 end
 
--- Show Item Marks: "always" or "shift" (only while Shift is held), for the crate and the writ items alike
+-- Show Item Marks: "always" or "shift" (only while Shift is held)
 function Crates.ItemMarks()
     return ns.db.tooltips.itemMarks == "shift" and "shift" or "always"
 end
@@ -254,123 +288,6 @@ end
 function Crates.DecorateCrateItem(tooltip, id)
     if not Crates.IsCrateItem(id) then return false end
     tooltip:AddLine(L["Waylaid Crate item"], 1, 0.82, 0)
-    return true
-end
-
--- Craftsman's Writs: "Craftsman's Writ: <item>" asks for one copy of <item>; show its Auction price.
-local function writsEnabled()
-    return ns.db and ns.db.tooltips and ns.db.tooltips.craftsmansWrits == true
-end
-
--- how a writ's name starts, in English, Portuguese and Spanish
-local WRIT_NAMES = { "^%s*[Cc]raftsman'?s Writ:%s*(.-)%s*$", "^%s*Escritura do Artífice:%s*(.-)%s*$",
-                     "^%s*Libranza del artesano:%s*(.-)%s*$" }
-
-function Crates.WritItem(name)
-    if type(name) ~= "string" then return nil end
-    local item
-    for _, pattern in ipairs(WRIT_NAMES) do item = item or name:match(pattern) end
-    if not item or item == "" then return nil end
-    return item
-end
-
--- The writ list is in English. In another language the game is asked what it calls each of those items; it answers
--- once it has loaded them, so the ones it does not know yet are asked for.
-local localNames        -- [name in the game's language] = the writ list's entry
-local function localEntry(itemName)
-    if GetLocale() == "enUS" or GetLocale() == "enGB" then return nil end
-    if not (C_Item and C_Item.GetItemNameByID) then return nil end
-    localNames = localNames or {}
-    if localNames[itemName] then return localNames[itemName] end
-    for _, entry in pairs(ns.WritItemIDs or {}) do
-        local name = C_Item.GetItemNameByID(entry[1])
-        if name then localNames[name] = entry
-        elseif C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(entry[1]) end
-    end
-    return localNames[itemName]
-end
-
-function Crates.ResolveItemID(itemName)
-    local listed = ns.WritItemIDs and ns.WritItemIDs[itemName] or localEntry(itemName)
-    if listed then return listed[1], listed[2] end
-    local known = ns.db.tooltips.writItems
-    if type(known) == "table" and known[itemName] then return known[itemName] end
-    local id
-    if C_Item and C_Item.GetItemInfoInstant then id = C_Item.GetItemInfoInstant(itemName) end
-    if not id and GetItemInfoInstant then id = GetItemInfoInstant(itemName) end
-    if type(id) == "number" then
-        if type(known) ~= "table" then known = {}; ns.db.tooltips.writItems = known end
-        known[itemName] = id
-        return id
-    end
-end
-
--- Adds the Craftsman's Writ price line; returns true when it added one.
-function Crates.DecorateWrit(tooltip, name, priceOf, shift)
-    local item = Crates.WritItem(name)
-    if not (item and writsEnabled() and (priceOf or Crates.HasAuctionator())) then return false end
-    local id, count = Crates.ResolveItemID(item)
-    local price = id and (priceOf or auctionPrice)(id)
-    if price then price = price * (count or 1) end
-    tooltip:AddDoubleLine(withOwned(L["Craftsman's Writ"], id), price and Crates.Money(price) or L["no price"], 1, 0.82, 0, 1, 1, 1)
-    if price and shift then addPriceAge(tooltip, id) end
-    return true
-end
-
--- Mark Writ Items: "off", "all" (every item a writ can ask for) or "carried" (only the writs in the bags)
-function Crates.WritMarks()
-    if not (ns.db and ns.db.tooltips.craftsmansWritItems == true) then return "off" end
-    return ns.db.tooltips.writItemScope == "carried" and "carried" or "all"
-end
-function Crates.SetWritMarks(mode)
-    ns.db.tooltips.craftsmansWritItems = mode ~= "off"
-    if mode ~= "off" then ns.db.tooltips.writItemScope = mode end
-end
-
-local carried           -- [item name] = true for the writs in the bags; nil = look again
-function Crates.ForgetCarried() carried = nil end
-local function carriedWrits()
-    if carried then return carried end
-    local found = {}
-    if not (C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerItemInfo) then return found end
-    for bag = 0, (NUM_TOTAL_EQUIPPED_BAG_SLOTS or 5) do
-        for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
-            local info = C_Container.GetContainerItemInfo(bag, slot)
-            local link = info and info.hyperlink
-            if link and not secret(link) then
-                local item = Crates.WritItem(link:match("%[(.-)%]"))
-                if item then found[item] = true end
-            end
-        end
-    end
-    carried = found
-    return found
-end
-
-local writItemNames     -- [item ID] = name, from the writ list
-function Crates.IsWritItem(name, id)
-    local mode = Crates.WritMarks()
-    if mode == "off" then return false end
-    if not writItemNames then
-        writItemNames = {}
-        for item, entry in pairs(ns.WritItemIDs or {}) do writItemNames[entry[1]] = item end
-    end
-    local listed = id and writItemNames[id]
-    if not listed and type(name) == "string" and ns.WritItemIDs and ns.WritItemIDs[name] then listed = name end
-    if not listed then return false end
-    if mode == "all" then return true end
-    local mine = carriedWrits()
-    if mine[listed] or (name and mine[name]) then return true end
-    -- a writ whose own spelling differs from the item's
-    for item in pairs(mine) do
-        if id and Crates.ResolveItemID(item) == id then return true end
-    end
-    return false
-end
-
-function Crates.DecorateWritItem(tooltip, name, id)
-    if not Crates.IsWritItem(name, id) then return false end
-    tooltip:AddLine(L["Craftsman's Writ item"], 1, 0.82, 0)
     return true
 end
 
@@ -440,6 +357,19 @@ local function keepItemIDLast(tooltip)
     putLine(tooltip, n, saved)
 end
 
+-- once the lines are in place: the icon goes over the room its line keeps for it
+local function coverFavorLine(tooltip, name, id)
+    if not (enabled() and tooltip.CreateMaskTexture and tooltip.NumLines) then return end
+    local favor = Crates.Favor(name, id)
+    if not favor then return end
+    local text = Crates.FavorText(favor, tooltip)
+    for i = 1, tooltip:NumLines() do
+        local line = lineFS(tooltip, "TextRight", i)
+        local shown = line and line:GetText()
+        if shown and not secret(shown) and shown == text then return Crates.PlaceFavorIcon(tooltip, line) end
+    end
+end
+
 -- The border colour another addon gave the tooltip (quality colours): read before our lines, put back after.
 local function borderColor(tooltip)
     local edge = tooltip.NineSlice and tooltip.NineSlice.TopEdge
@@ -450,20 +380,20 @@ end
 
 -- whether anything on the Tooltips page is on
 local function anythingOn()
-    return enabled() or writsEnabled() or Crates.WritMarks() ~= "off"
-        or ns.db.tooltips.markCrateItems == true
+    return enabled() or ns.Writs.IsEnabled() or ns.db.tooltips.markCrateItems == true
 end
 
 -- whether holding Shift changes this item's tooltip
 local function followsShift(name, id)
     local db = ns.db.tooltips
     if enabled() and (db.waylaidCratesAll == true or db.priceAge == true) and Crates.Lookup(name, id) then return true end
-    if writsEnabled() and db.priceAge == true and Crates.WritItem(name) then return true end
-    return Crates.ItemMarks() == "shift" and (Crates.IsCrateItem(id) or Crates.IsWritItem(name, id))
+    if ns.Writs.IsEnabled() and ns.Writs.Item(name) then return true end
+    return Crates.ItemMarks() == "shift" and Crates.IsCrateItem(id)
 end
 
 local function onItemTooltip(tooltip, data)
     if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
+    hideFavorIcon(tooltip)
     if not anythingOn() then return end
     local id = data and data.id
     if secret(id) or type(id) ~= "number" then return end
@@ -474,10 +404,8 @@ local function onItemTooltip(tooltip, data)
     local shift = IsShiftKeyDown and IsShiftKeyDown() or false
     local before = tooltip.NumLines and tooltip:NumLines() or 0
     local border = borderColor(tooltip)
-    local ok = Crates.Decorate(tooltip, name, shift, id)
-        or Crates.DecorateWrit(tooltip, name, nil, shift)
+    local ok = Crates.Decorate(tooltip, name, shift, id) or ns.Writs.Decorate(tooltip, name, shift, id)
     if shift or Crates.ItemMarks() == "always" then
-        ok = Crates.DecorateWritItem(tooltip, name, id) or ok
         ok = Crates.DecorateCrateItem(tooltip, id) or ok
     end
     if ok then
@@ -487,6 +415,7 @@ local function onItemTooltip(tooltip, data)
             if dest then Crates.MoveBlock(tooltip, before + 1, tooltip:NumLines(), dest) end
         end
         keepItemIDLast(tooltip)
+        coverFavorLine(tooltip, name, id)
         -- no tooltip:Show() here: Blizzard shows it after the post-calls, and showing it early can restyle the border
         if border and tooltip.NineSlice.SetBorderColor then pcall(tooltip.NineSlice.SetBorderColor, tooltip.NineSlice, unpack(border)) end
     end
@@ -495,8 +424,7 @@ end
 function Crates.Start()
     if Crates.started then return end
     Crates.started = true
-    -- have the writ items' names ready before the first writ is pointed at
-    if writsEnabled() then localEntry("") end
+    ns.Writs.Prepare()
     if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
         TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, onItemTooltip)
     end
@@ -507,8 +435,11 @@ function Crates.Start()
             GameTooltip:RefreshData()
         end
     end)
-    ns:RegisterEvent("BAG_UPDATE_DELAYED", Crates.ForgetCarried)
     if GameTooltip and GameTooltip.HookScript then
-        GameTooltip:HookScript("OnTooltipCleared", function(self) self.organonCrate = nil end)
+        GameTooltip:HookScript("OnTooltipCleared", function(self)
+            self.organonCrate = nil
+            hideFavorIcon(self)
+        end)
     end
+    if ItemRefTooltip and ItemRefTooltip.HookScript then ItemRefTooltip:HookScript("OnTooltipCleared", hideFavorIcon) end
 end

@@ -18,6 +18,7 @@ local DEFAULTS = {
     scale = 100,               -- Extended window: size of the whole window, percent
     levelRange = 0,            -- only Players within this many levels of you; 0 = everyone
     resetOnLogin = false,      -- clear the filters at every login (not on /reload)
+    appearance = "auto",       -- "auto" (match a loaded interface, see Skins/) or "blizzard"
     hideDelisted = false,      -- leave out listings that were taken down since the search
     menuTag = nil,    -- learned from Blizzard's gear menu the first time it opens
 }

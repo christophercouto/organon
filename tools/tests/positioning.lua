@@ -220,7 +220,32 @@ strayBox.alpha = 0
 box:ShowSelected()
 for _ = 1, 5 do tick(0.1) end
 assert(strayBox.alpha == 0, "a hidden box stays hidden")
+-- values the game hides: a table here, so any comparison or sum with one fails as it does in the client
+local hidden = {}
+env.issecretvalue = function(value) return value == hidden end
+strayBox.alpha = 1
+strayBox.GetAlpha = function() return hidden end
+tick(0.1)
+assert(strayBox.alpha == 1, "a box whose alpha cannot be read is left alone")
+strayBox.GetAlpha = function(self) return self.alpha end
+tick(0.1)
+assert(strayBox.alpha < 1, "it dims once it can be read")
+strayBox.GetAlpha = function() return hidden end
+for _ = 1, 5 do tick(0.1) end
+assert(math.abs(strayBox.alpha - 0.4) < 0.01, "and goes on from what it was given")
+local shownBefore, leftBefore, centerBefore = stray.IsShown, stray.GetLeft, stray.GetCenter
+stray.IsShown = function() return hidden end
+tick(0.1)
+stray.IsShown = shownBefore
+stray.GetLeft = function() return hidden end
+stray.GetCenter = function() return hidden, hidden end
+tick(0.1)
+assert(ns.Positioning.PixelOf(stray) == nil, "no position for a frame that cannot be measured")
+stray.GetLeft, stray.GetCenter = leftBefore, centerBefore
+assert(controls:IsShown(), "the controls stay")
 box:ShowHighlighted() tick(0.2)
+assert(strayBox.alpha == 1, "deselecting restores a box that cannot be read")
+env.issecretvalue = nil
 ns.db.convenience.editModeNudge = false
 for _, key in ipairs({ "nudgeDistance", "nudgeLines", "nudgeCenter", "nudgeSlide", "nudgeMirror" }) do ns.db.convenience[key] = false end
 env.LibStub = nil

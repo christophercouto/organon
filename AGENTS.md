@@ -25,16 +25,18 @@ when two solutions both work, take the one that adds less.
 |:--|:--|
 | `Organon/` | core. depends on no other addon |
 | `OrganonSynodia/` | looking for group. runs alone, or as a page of core's settings |
-| `OrganonSynthesis/` | skins for modules and addons within the organon ecosystem |
+| `OrganonEpibole/` | mouseover casting. runs alone, or as a page of core's settings |
 | `*/Core/` | startup, saved settings and their defaults |
 | `*/Modules/` | the features |
 | `*/Settings/` | the options and their previews |
+| `*/Skins/` | looks that match another interface, in the addons that have one |
 | `*/Locales/enUS.lua` | every word a player reads |
 | `Organon/Libs/` | other people's libraries. don't edit them |
 | `tools/tests/` | the tests, and `helpers.lua`, which stands in for the game |
 
 - a new lua file must be listed in its addon's `.toc`.
-- no other interface is named in core or synodia code for the sake of its looks. that belongs in synthesis.
+- a look that matches another interface goes in the `Skins/` folder of the addon it dresses. code outside that folder
+  doesn't name another interface for the sake of its looks. `tools/tests/skin-names.lua` checks.
 
 ## working with blizzard's interface
 

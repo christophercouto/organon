@@ -1,5 +1,5 @@
 -- Parses every Lua file of the addon without running it.
-local files = assert(io.popen('find Organon OrganonSynodia OrganonSynthesis tools -name "*.lua" | sort'))
+local files = assert(io.popen('find Organon OrganonSynodia OrganonEpibole tools -name "*.lua" | sort'))
 local count = 0
 for path in files:lines() do
     assert(loadfile(path))

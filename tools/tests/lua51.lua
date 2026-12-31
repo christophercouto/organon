@@ -1,6 +1,6 @@
 -- WoW runs Lua 5.1, but the test runner (LuaJIT) also accepts newer syntax. Refuse what 5.1 would not load.
 local files = {}
-local p = io.popen('find Organon OrganonSynodia OrganonSynthesis -name "*.lua" -not -path "*/Libs/*"')
+local p = io.popen('find Organon OrganonSynodia OrganonEpibole -name "*.lua" -not -path "*/Libs/*"')
 for line in p:lines() do files[#files + 1] = line end
 p:close()
 assert(#files > 0, "no Lua files found")

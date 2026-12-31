@@ -100,11 +100,11 @@ assert(text:find("Groups List Side", 1, true), "/synodia opens the page in Organ
 assert(#added.rows == 0, "and there is no second page in Blizzard's options")
 organon.SettingsWindow.BuildAll()
 local pages = 0
-for _, page in ipairs(organon.SettingsUI.GetPages()) do if page.name == "Looking For Group" then pages = pages + 1 end end
+for _, page in ipairs(organon.SettingsUI.GetPages()) do if page.name == "Synodia" then pages = pages + 1 end end
 assert(pages == 1)
 
 -- Organon alone has no page for it
 local _, plain = Helpers.load("Organon")
-for _, page in ipairs(plain.SettingsUI.GetPages()) do assert(page.name ~= "Looking For Group") end
+for _, page in ipairs(plain.SettingsUI.GetPages()) do assert(page.name ~= "Synodia") end
 
 print("PASS: Synodia alone and beside Organon")

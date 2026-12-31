@@ -154,10 +154,17 @@ end
 
 -- The window -------------------------------------------------------------------------------------
 -- Its place lives in Edit Mode (LibEditMode, embedded unmodified under Libs/): one spot per Edit Mode layout.
-local DEFAULT = { point = "CENTER", x = 0, y = -180 }
+-- The default spot is 480, -320 as the Edit Mode Nudge boxes read it: screen pixels from the middle of the screen.
+local DEFAULT = { point = "CENTER", x = 480, y = -320 }
 local layoutName
 
+local function fitDefault()
+    local scale = UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()
+    if type(scale) == "number" and scale > 0 then DEFAULT.x, DEFAULT.y = 480 / scale, -320 / scale end
+end
+
 local function applyPosition()
+    fitDefault()
     frame:ClearAllPoints()
     local pos = layoutName and settings().layouts[layoutName]
     pos = pos or DEFAULT
@@ -209,7 +216,7 @@ function Window.EditSettings(lib)
     end
     -- desc is the row's tooltip. The library does not wrap it, so a long one carries its own line breaks.
     -- grouping and order: Size (Growth first, then the sliders), Text, Fading
-    -- (Visibility first); each section a collapsible title in the frame's dialog
+    -- (when the overlay shows is set on the settings page); each section a collapsible title in the frame's dialog
     section("Size", L["Size"], {
         dropdown(L["Growth"], "growth", "right", Window.GROWTHS,
             L["The direction the stacks run in, starting from the cheapest."]),
@@ -229,17 +236,6 @@ function Window.EditSettings(lib)
             L["Shows how many of your bag slots are free, above the overlay."]),
     })
     section("Fading", L["Fading"], {
-        { name = L["Visibility"], kind = T.Dropdown, default = "low",
-            desc = L["When the overlay shows while you carry junk:\n* Always\n* Bags Nearly Full: once few enough bag slots are free\n* Out of Combat: whenever you are not fighting\n* Mouseover: while your mouse is over it\nWhile you carry something on the Marked for Destroy list,\nit shows whichever you pick."],
-            values = (function() local v = {} for _, o in ipairs(Window.VISIBILITIES) do v[#v + 1] = { text = o.label, value = o.id } end return v end)(),
-            get = function() return Window.Visibility() end,
-            set = function(_, value) settings().visibility = value; apply() end },
-        (function()
-            local row = slider(L["Free Slots at or Below"], "threshold", 4, 1, 30, 1,
-                L["The overlay shows once you have\nthis many free bag slots or fewer."])
-            row.hidden = function() return Window.Visibility() ~= "low" end   -- only for Bags Nearly Full
-            return row
-        end)(),
         slider(L["Faded Opacity"], "fadedOpacity", 0, 0, 100, 5,
             L["How visible the overlay stays once it has faded out,\nin percent. At 0 it is gone."]),
         slider(L["Fade In Seconds"], "showSpeed", 0.2, 0, 2, 0.1,
@@ -341,7 +337,7 @@ local function wanted(list)
     if ns.Incinerator and ns.Incinerator.Pending() > 0 then return true end   -- listed items wait for the button
     if #list == 0 then return false end
     local rule = Window.Visibility()
-    if rule == "low" then return ns.JunkRules.FreeSlots() <= (s.threshold or 4) end
+    if rule == "low" then return ns.JunkRules.FreeSlots() <= (s.freeSlots or 3) end
     if rule == "ooc" then return not InCombatLockdown() end
     if rule == "mouseover" then return frame ~= nil and frame:IsMouseOver() == true end
     return true

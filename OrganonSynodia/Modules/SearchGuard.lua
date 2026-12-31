@@ -13,6 +13,8 @@ local function stopWaiting()
     local browse = _G.LFGBrowseFrame
     if not (browse and browse.searching and type(browse.UpdateResultList) == "function") then return end
     browse.searching = false
+    ns.Lockdown.Touch()
+    if ns.Lockdown.IsActive() then ns.Lockdown.Clear() return end
     browse:UpdateResultList()    -- whatever the last search found; the refresh button works again
     if (browse.totalResults or 0) == 0 and browse.NoResultsFound then
         browse.NoResultsFound:SetText(L["Click the refresh button to search"])

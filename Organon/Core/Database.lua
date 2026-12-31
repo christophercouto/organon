@@ -18,21 +18,22 @@ local DEFAULTS = {
         nudgeCenter = false,    -- Center H and Center V buttons
         nudgeSlide = false,     -- Left, Right, Up and Down buttons that slide the frame flush to the next frame or the screen edge
         nudgeMirror = false,    -- the Mirror button
+        syncRecap = true,       -- Sync Action Bars: list the buttons that changed after a talent switch
     },
     tooltips = {          -- Tooltips: every option is off until the player turns it on
         waylaidCratesAll = false, -- Shift over a crate lists every item it takes
         markCrateItems = false, -- a line on the items crates take
-        craftsmansWrits = false, -- hover a Craftsman's Writ: the Auction price of the item it asks for
-        craftsmansWritItems = false, -- a line on the items writs ask for...
-        writItemScope = "all",  -- ..."all" or "carried": only for the writs in the bags
-        countItems = false,     -- "(12)", how many the player has, beside the items a crate or writ asks for
+        countItems = false,     -- "(12)", how many the player has, beside the items a crate takes
         priceAge = false,       -- how old Auctionator's price is, while Shift is held
-        itemMarks = "always",   -- when the lines on crate and writ items show: "always" or "shift"
-        writItems = {},         -- item name -> item ID, learnt the first time the game resolves it
+        itemMarks = "always",   -- when the line on crate items shows: "always" or "shift"
+        writGain = false,       -- a Craftsman's Writ: its Coin Pouch's average less the Auction price of the item it asks for
+        colorStats = false,     -- the stat lines of an item in a color per kind of stat
         waylaidCrates = false,  -- hover a Waylaid Crate: the cheapest item to fill it, from Auctionator
     },
+    actionBars = {},      -- Quality of Life > Sync Action Bars: [player GUID] = that character's shared buttons; no entry means off
     junk = {              -- the Make Room Overlay and the lists: off until the player turns it on
         enabled = false,
+        appearance = "auto",  -- "auto" (match a loaded interface, see Skins/) or "blizzard"
         itemCount = 4,        -- stacks listed, 1..6 (Edit Mode: Stacks Shown)
         scale = 100,          -- Edit Mode > Size: the window's scale, percent
         iconSize = 80,        -- Edit Mode > Size: Icon Size, percent of an action bar button (42)
@@ -44,7 +45,7 @@ local DEFAULTS = {
         showSpeed = 0.2,      -- seconds to fade in
         hideSpeed = 0.4,      -- seconds to fade out
         fadeDelay = 0,        -- seconds to wait before fading out
-        threshold = 4,        -- free slots at or below which Bags Nearly Full shows the overlay
+        freeSlots = 3,        -- free slots at or below which Bags Nearly Full shows the overlay
         includeWhite = false, -- list every white item, not only the ones the player marked
         useAuctionPrice = false, -- value stacks at Auctionator's price when it beats the vendor's (needs Auctionator)
         destroyForLoot = false, -- with the bags full, a loot click destroys the cheapest junk first (needs the overlay on)
@@ -79,9 +80,15 @@ function Database:Initialize()
     copyDefaults(OrganonDB, DEFAULTS)
     -- settings from before each list had its own keys
     local junk = OrganonDB.junk
+    -- the free-slot number moved from Edit Mode to the settings page: a number the player picked carries over
+    if junk.threshold and junk.threshold ~= 4 then junk.freeSlots = junk.threshold end
+    junk.threshold = nil
     if junk.markClick and junk.keys[junk.markList or "junk"] then
         junk.keys[junk.markList or "junk"] = junk.markKey or "ctrl-alt"
     end
     junk.markClick, junk.markList, junk.markKey = nil, nil, nil
+    -- the first Craftsman's Writ options (price line, item marks), replaced by writGain
+    local tooltips = OrganonDB.tooltips
+    tooltips.craftsmansWrits, tooltips.craftsmansWritItems, tooltips.writItemScope, tooltips.writItems = nil, nil, nil, nil
     ns.db = OrganonDB
 end

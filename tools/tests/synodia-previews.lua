@@ -5,7 +5,7 @@ do
     Helpers.fire(env, "ADDON_LOADED", "Organon")
     Helpers.fire(env, "ADDON_LOADED", "OrganonSynodia")
     ns.db.gearMenu = true
-    organon.SettingsWindow.Show("Looking For Group")
+    organon.SettingsWindow.Show("Synodia")
     local frame = organon.SettingsWindow.GetFrame()
     Helpers.hoverAll(frame)
     local text = table.concat(Helpers.texts(frame), "\n")
@@ -19,7 +19,7 @@ Helpers.fire(env, "ADDON_LOADED", "Organon")
 Helpers.fire(env, "ADDON_LOADED", "OrganonSynodia")
 ns.db.extendedWindow = true
 ns.Filters.SetGroup("hasTank", true)
-organon.SettingsWindow.Show("Looking For Group")
+organon.SettingsWindow.Show("Synodia")
 Helpers.hoverAll(organon.SettingsWindow.GetFrame())
 assert(table.concat(Helpers.texts(organon.SettingsWindow.GetFrame()), "\n"):find("Already has", 1, true), "toggle preview")
 print("PASS: Synodia previews")

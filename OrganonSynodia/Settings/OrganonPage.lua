@@ -1,4 +1,4 @@
--- Synodia: with Organon installed, the options are the Looking For Group page of Organon's settings window.
+-- Synodia: with Organon installed, the options are the Synodia page of Organon's settings window.
 local _, ns = ...
 local organon = ns.organon
 if not organon then return end
@@ -32,12 +32,12 @@ local function addOption(stack, option)
     end
 end
 
-organon.SettingsUI.AddPage(L["Looking For Group"], function(content)
+organon.SettingsUI.AddPage(L["Synodia"], function(content)
     local stack = organon.Widgets.Stack(content, { x = 8, y = -8 })
     for _, section in ipairs(ns.Options.Build()) do
         stack:Section(section.title)
         for _, option in ipairs(section.options) do addOption(stack, option) end
     end
-end, organon.L["Interface"], L["Filters and a wider window for Blizzard's own Looking For Group."])
+end, organon.L["Interface"], L["Looking For Group: filters and more room for Blizzard's own window."])
 
-function ns.OpenSettings() organon.SettingsWindow.Show(L["Looking For Group"]) end
+function ns.OpenSettings() organon.SettingsWindow.Show(L["Synodia"]) end

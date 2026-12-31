@@ -1,5 +1,4 @@
--- Organon: the Tooltips page, in sections for Waylaid
--- Crates, Craftsman's Writs and what the two share.
+-- Organon: the Tooltips page: what it adds for Waylaid Crates and Craftsman's Writs, and the stat colors.
 local _, ns = ...
 local L = ns.L
 local P = ns.Preview
@@ -26,7 +25,12 @@ local function drawTip(canvas, id, y, lines, edge)
     for i, line in ipairs(lines) do
         local top = y + 8 + (i - 1) * 17
         canvas:Text(id .. ".l" .. i, line[1], x + 8, top, "small", line[2] or WHITE)
-        if line[3] then canvas:Text(id .. ".r" .. i, line[3], x + w - 8, top, "small", line[4] or WHITE, "RIGHT") end
+        if line[3] then
+            local right = canvas:Text(id .. ".r" .. i, line[3], x + w - 8, top, "small", line[4] or WHITE, "RIGHT")
+            if line.favor and canvas.frame.CreateMaskTexture then
+                canvas.objects[id .. ".favor"] = ns.WaylaidCrates.PlaceFavorIcon(canvas.frame, right)
+            end
+        end
     end
     return y + h
 end
@@ -38,11 +42,11 @@ local function addAge(lines)
     if tips().priceAge then lines[#lines + 1] = { string.format(L["Price from %d days ago"], 2), GREY } end
 end
 
-local function crateLines(shift)
+local function crateLines(canvas, shift)
     local db = tips()
     local lines = { { L["Waylaid Crate: Apprentice Ore"], UNCOMMON } }
     if not db.waylaidCrates then return lines end
-    lines[2] = { L["Merchant's Favor"], GOLD, ns.WaylaidCrates.FavorText(5) }
+    lines[2] = { L["Merchant's Favor"], GOLD, ns.WaylaidCrates.FavorText(5, canvas.frame), favor = true }
     if shift and db.waylaidCratesAll then
         lines[3] = { have("20 x " .. L["Copper Ore"], 12), GREEN, "2s 0c" }
         lines[4] = { "20 x " .. L["Tin Ore"], WHITE, "6s 40c" }
@@ -53,43 +57,51 @@ local function crateLines(shift)
     return lines
 end
 
-local function writLines(shift)
-    local db = tips()
-    local lines = { { L["Craftsman's Writ: Dark Leather Shoulders"], RARE } }
-    if db.craftsmansWrits then
-        lines[2] = { have(L["Craftsman's Writ"], 1), GOLD, "9s 50c" }
-        if shift then addAge(lines) end
-    end
-    return lines
-end
-
-local cratePreview = P.New(function(canvas) return drawTip(canvas, "crate", 0, crateLines(false)) end)
-local crateShiftPreview = P.New(function(canvas) return drawTip(canvas, "crate", 0, crateLines(true)) end)
-local writPreview = P.New(function(canvas) return drawTip(canvas, "writ", 0, writLines()) end)
-local bothPreview = P.New(function(canvas)
-    local y = drawTip(canvas, "crate", 0, crateLines(true))
-    return drawTip(canvas, "writ", y + 8, writLines(true))
-end)
+local cratePreview = P.New(function(canvas) return drawTip(canvas, "crate", 0, crateLines(canvas, false)) end)
+local crateShiftPreview = P.New(function(canvas) return drawTip(canvas, "crate", 0, crateLines(canvas, true)) end)
 local crateItemPreview = P.New(function(canvas)
     local lines = { { L["Copper Ore"], WHITE } }
     if tips().markCrateItems then lines[2] = { L["Waylaid Crate item"], GOLD } end
     return drawTip(canvas, "item", 0, lines)
 end)
-local writItemPreview = P.New(function(canvas)
-    local lines = { { L["Dark Leather Shoulders"], UNCOMMON } }
-    if ns.WaylaidCrates.WritMarks() ~= "off" then lines[2] = { L["Craftsman's Writ item"], GOLD } end
-    return drawTip(canvas, "item", 0, lines)
+
+-- Blizzard's own words for the stats, as on a real tooltip; white, or green where the game has them green
+local function stat(text, fallback, amount)
+    if type(text) ~= "string" then text = fallback end
+    return "+" .. amount .. " " .. text
+end
+local statPreview = P.New(function(canvas)
+    local colors, on = ns.StatColors.COLORS, ns.StatColors.IsEnabled()
+    local lines = {}
+    for i, row in ipairs({
+        { "strength", stat(ITEM_MOD_STRENGTH_SHORT, "Strength", 12) },
+        { "agility", stat(ITEM_MOD_AGILITY_SHORT, "Agility", 9) },
+        { "stamina", stat(ITEM_MOD_STAMINA_SHORT, "Stamina", 15) },
+        { "intellect", stat(ITEM_MOD_INTELLECT_SHORT, "Intellect", 11) },
+        { "spirit", stat(ITEM_MOD_SPIRIT_SHORT, "Spirit", 8) },
+        { "fire", stat(RESISTANCE2_NAME, "Fire Resistance", 10) },
+        { "attack", stat(ITEM_MOD_ATTACK_POWER_SHORT, "Attack Power", 24), GREEN },
+        { "spell", stat(ITEM_MOD_SPELL_POWER_SHORT, "Spell Power", 18), GREEN },
+    }) do
+        lines[i] = { row[2], on and colors[row[1]] or row[3] or WHITE }
+    end
+    return drawTip(canvas, "stats", 0, lines)
 end)
 
--- both marked items, one under the other
-local marksPreview = P.New(function(canvas)
-    local y = drawTip(canvas, "crateitem", 0, { { L["Copper Ore"], WHITE }, { L["Waylaid Crate item"], GOLD } })
-    return drawTip(canvas, "writitem", y + 8, { { L["Dark Leather Shoulders"], UNCOMMON }, { L["Craftsman's Writ item"], GOLD } })
+-- the line by itself, and under it the same writ with Shift held
+local writPreview = P.New(function(canvas)
+    local title = { L["Craftsman's Writ: Dark Leather Shoulders"], RARE }
+    if not ns.Writs.IsEnabled() then return drawTip(canvas, "writ", 0, { title }) end
+    local Money = ns.WaylaidCrates.Money
+    local gain = { L["Writ Profit"], GOLD, Money(5750), GREEN }
+    local y = drawTip(canvas, "writ", 0, { title, gain })
+    return drawTip(canvas, "writshift", y + 8, { title, gain,
+        { L["Coin Pouch, average"], WHITE, Money(6700) },
+        { "1 x " .. L["Dark Leather Shoulders"], WHITE, "-" .. Money(950) } })
 end)
 
 -- Sections -----------------------------------------------------------------------------------
 local function cratesOn() return ns.WaylaidCrates.IsEnabled() end
-local function pricesOn() return cratesOn() or tips().craftsmansWrits == true end
 
 local function buildContent(stack)
     local db = tips()
@@ -100,6 +112,25 @@ local function buildContent(stack)
             tip = L["The Favor amounts come from players' reports, as the game does not show them."],
             default = L["Off"], preview = cratePreview,
         })
+    stack:Checkbox(L["Hold Shift for Details"],
+        function() return db.waylaidCratesAll == true end,
+        function(value) db.waylaidCratesAll = value end, cratesOn, {
+            desc = L["While you hold Shift over a crate, its tooltip lists every item it takes with its price, cheapest first. Without Shift it shows only the cheapest."],
+            default = L["Off"], needs = L["Crate Price and Favor"], preview = crateShiftPreview,
+        })
+    stack:Checkbox(L["Show How Many You Have"],
+        function() return db.countItems == true end,
+        function(value) db.countItems = value end, cratesOn, {
+            desc = L["Shows how many you already have, in your bags and bank, beside the item a crate takes, such as (12). The price stays the price of the full amount. With none, nothing is added."],
+            default = L["Off"], needs = L["Crate Price and Favor"], preview = crateShiftPreview,
+        })
+    stack:Checkbox(L["Show Price Age"],
+        function() return db.priceAge == true end,
+        function(value) db.priceAge = value end, cratesOn, {
+            desc = L["While you hold Shift over a crate, a line under the price says how many days ago Auctionator last saw it."],
+            tip = L["Needs Auctionator, which forgets this after 21 days. The line is then left out."],
+            default = L["Off"], needs = L["Crate Price and Favor"], preview = crateShiftPreview,
+        })
     stack:Checkbox(L["Mark Crate Items"],
         function() return db.markCrateItems == true end,
         function(value) db.markCrateItems = value end, true, {
@@ -107,58 +138,39 @@ local function buildContent(stack)
             tip = L["Works without Auctionator."],
             default = L["Off"], preview = crateItemPreview,
         })
-    stack:Checkbox(L["Hold Shift for Details"],
-        function() return db.waylaidCratesAll == true end,
-        function(value) db.waylaidCratesAll = value end, cratesOn, {
-            desc = L["While you hold Shift over a crate, its tooltip lists every item it takes with its price, cheapest first. Without Shift it shows only the cheapest."],
-            default = L["Off"], needs = L["Crate Price and Favor"], preview = crateShiftPreview,
-        })
-    if not ns.WaylaidCrates.HasAuctionator() then
-        stack:Paragraph(L["Auctionator is not loaded, so there are no prices to show."])
-    end
-
-    stack:Section(L["Craftsman's Writs"])
-    stack:Checkbox(L["Writ Prices"],
-        function() return db.craftsmansWrits == true end,
-        function(value) db.craftsmansWrits = value end, true, {
-            desc = L["Adds a line to a writ's tooltip with the price of the item it asks for, at Auctionator's last scan."],
-            default = L["Off"], needs = "Auctionator", preview = writPreview,
-        })
-    stack:Dropdown(L["Mark Writ Items"],
-        { { id = "off", label = L["Off"] }, { id = "all", label = L["All Writ Items"] }, { id = "carried", label = L["Writs You Carry"] } },
-        ns.WaylaidCrates.WritMarks, ns.WaylaidCrates.SetWritMarks, true, {
-            desc = L["Adds the line `Craftsman's Writ item` to the tooltip of the items writs ask for, so you know to keep them. It puts nothing on your item lists.\n* All Writ Items: everything any writ can ask for\n* Writs You Carry: only what the writs in your bags ask for"],
-            tip = L["Works without Auctionator."],
-            defaultValue = "off", default = L["Off"], preview = writItemPreview,
-        })
-
-    stack:Section(L["Crates and Writs"])
     stack:Dropdown(L["Show Item Marks"],
         { { id = "always", label = L["Always"] }, { id = "shift", label = L["Hold Shift"] } },
         ns.WaylaidCrates.ItemMarks,
         function(value) db.itemMarks = value end,
-        function() return db.markCrateItems == true or ns.WaylaidCrates.WritMarks() ~= "off" end, {
-            desc = L["Whether the lines from `Mark Crate Items` and `Mark Writ Items` always show, or only while you hold Shift over the item."],
-            defaultValue = "always", default = L["Always"], needs = L["Mark Crate Items or Mark Writ Items"], preview = marksPreview,
+        function() return db.markCrateItems == true end, {
+            desc = L["Whether the line from `Mark Crate Items` always shows, or only while you hold Shift over the item."],
+            defaultValue = "always", default = L["Always"], needs = L["Mark Crate Items"], preview = crateItemPreview,
         })
-    stack:Checkbox(L["Show How Many You Have"],
-        function() return db.countItems == true end,
-        function(value) db.countItems = value end, pricesOn, {
-            desc = L["Shows how many you already have, in your bags and bank, beside the item a crate or writ asks for, such as (12). The price stays the price of the full amount. With none, nothing is added."],
-            tip = L["On crates it needs `Crate Price and Favor`; on writs, `Writ Prices`."],
-            default = L["Off"], needs = L["Crate Price and Favor or Writ Prices"], preview = bothPreview,
+
+    stack:Section(L["Item Stats"])
+    stack:Checkbox(L["Color Item Stats"], ns.StatColors.IsEnabled,
+        function(value) db.colorStats = value end, true, {
+            desc = L["Gives each kind of stat on an item tooltip its own color, so they are quicker to tell apart: the five main stats, attack, spell and defense stats, and each school of magic. The rest of the tooltip keeps its colors."],
+            default = L["Off"], preview = statPreview,
         })
-    stack:Checkbox(L["Show Price Age"],
-        function() return db.priceAge == true end,
-        function(value) db.priceAge = value end, pricesOn, {
-            desc = L["While you hold Shift over a crate or writ, a line under the price says how many days ago Auctionator last saw it."],
-            tip = L["On crates it needs `Crate Price and Favor`; on writs, `Writ Prices`. It also needs Auctionator, which forgets this after 21 days. The line is then left out."],
-            default = L["Off"], needs = L["Crate Price and Favor or Writ Prices"], preview = bothPreview,
+
+    stack:Section(L["Craftsman's Writs"])
+    stack:Checkbox(L["Writ Profit or Loss"], ns.Writs.IsEnabled,
+        function(value)
+            db.writGain = value
+            ns.Writs.Prepare()
+        end, true, {
+            desc = L["Adds a line to a Craftsman's Writ with what turning it in should earn or cost you: the average of its Coin Pouch, less the price of the item it asks for at Auctionator's last scan. Hold Shift to see how it was worked out."],
+            tip = L["The averages are players' estimates, as Blizzard gives only the most a pouch can hold: Journeyman 67s (up to 1g), Expert 1g 96s (up to 2g 50s), Artisan 4g 42s (up to 6g)."],
+            default = L["Off"], needs = "Auctionator", preview = writPreview,
         })
+    if not ns.WaylaidCrates.HasAuctionator() then
+        stack:Paragraph(L["Auctionator is not loaded, so there are no prices to show."])
+    end
 end
 
 -- Page ---------------------------------------------------------------------------------------
 ns.SettingsUI.AddPage(L["Tooltips"], function(content)
     local stack = ns.Widgets.Stack(content, { x = 8, y = -8 })
     buildContent(stack)
-end, L["Interface"], L["Extra lines on item tooltips, for Waylaid Crates and Craftsman's Writs."])
+end, L["Interface"], L["Extra lines and stat colors on item tooltips."])

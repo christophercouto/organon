@@ -168,3 +168,34 @@ Previews.scale = P.New(function(canvas)
     canvas:Text("scale.text", string.format("%d%%", scale * 100 + 0.5), canvas.width / 2, y + h / 2, "heading", { 1, 0.82, 0 }, "CENTER")
     return 118
 end)
+
+-- two of the Extended window's filter toggles, one ticked and one not, as Appearance would draw them now
+local TOGGLE_ROLES = { "groupfinder-icon-role-large-tank", "groupfinder-icon-role-large-heal" }
+Previews.appearance = P.New(function(canvas)
+    local skin = ns.Skins.Active()
+    for i, role in ipairs(TOGGLE_ROLES) do
+        local toggle = canvas:Object((skin and skin.addon or "blizzard") .. i, "Frame")
+        toggle:SetPoint("TOPLEFT", canvas.frame, "TOPLEFT", math.floor(canvas.width / 2) - 34 + (i - 1) * 40, -4)
+        toggle:SetSize(26, 26)
+        if not toggle.built then
+            toggle.built = true
+            local icon = toggle:CreateTexture(nil, "ARTWORK")
+            icon:SetAllPoints()
+            icon:SetAtlas(role)
+            local box = toggle:CreateTexture(nil, "ARTWORK", nil, 2)
+            box:SetPoint("CENTER", toggle, "BOTTOMLEFT", 3, 4)
+            local check = toggle:CreateTexture(nil, "ARTWORK", nil, 3)
+            check:SetPoint("CENTER", box, "CENTER")
+            if skin then
+                skin.Sample(toggle, box, check)
+            else
+                box:SetSize(19, 19)
+                box:SetTexture("Interface\\Buttons\\UI-CheckBox-Up")
+                check:SetSize(19, 19)
+                check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+            end
+            check:SetShown(i == 1)
+        end
+    end
+    return 40
+end)

@@ -150,6 +150,8 @@ function Helpers.load(folder, options)
     env.GetLocale = function() return options.locale or "enUS" end
     for name, value in pairs(options.saved or {}) do env[name] = value end      -- saved settings, there before any file
     env.C_AddOns = { GetAddOnMetadata = function(name, field) return tocField(name, field) end }
+    env.UnitClass = function() return "Priest", "PRIEST" end
+    env.UnitGUID = function() return "Player-1-00000001" end
     env.C_Timer = { After = function() end }
     local function trap(name) return function() table.insert(env.sent, name); error(name .. " must never be called", 0) end end
     env.SendAddonMessage = trap("SendAddonMessage")

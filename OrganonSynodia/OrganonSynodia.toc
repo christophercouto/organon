@@ -19,10 +19,13 @@ Locales\esMX.lua
 Core\Init.lua
 Core\Database.lua
 Modules\Filters.lua
+Modules\Lockdown.lua
 Modules\SearchGuard.lua
 Modules\GearMenu.lua
 Modules\InlineFilter.lua
 Modules\ExtendedWindow.lua
+Skins\Skins.lua
+Skins\EllesmereUI.lua
 Settings\Options.lua
 Settings\Previews.lua
 Settings\OrganonPage.lua

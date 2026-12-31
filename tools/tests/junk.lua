@@ -223,7 +223,7 @@ do
 end
 print("PASS: junk previews")
 
--- the window's own options live in Edit Mode , not on the settings page
+-- the window's look lives in Edit Mode, not on the settings page (when it shows is on the settings page)
 do
     local src = assert(io.open("Organon/Settings/Panels/Junk.lua")):read("*a")
     for _, gone in ipairs({ "Stacks shown", "Free slots at or below", "Show free bag slots", "Only when bags are nearly full" }) do
@@ -241,7 +241,7 @@ do
             described = described + 1
         end
     end
-    assert(described == 13, "all 13 options")
+    assert(described == 11, "all 11 options")
 end
 
 -- the key click adds to a list with the overlay off too, and does nothing while it is Off
@@ -326,14 +326,14 @@ do
     e6.C_Texture = { GetAtlasInfo = function() return {} end }
     n6.Database:Initialize()
     local s = n6.db.junk
-    assert(s.scale == 100 and s.iconSize == 80 and s.spacing == 4 and s.threshold == 4 and s.visibility == "low" and s.showFreeSlots == true and s.showPrices == true, "the window starts with the chosen defaults")
+    assert(s.scale == 100 and s.iconSize == 80 and s.spacing == 4 and s.freeSlots == 3 and s.visibility == "low" and s.showFreeSlots == true and s.showPrices == true, "the window starts with the chosen defaults")
     local lib = e6.ns_lib or n6.LibEditMode
     lib.SettingType = { Slider = 1, Dropdown = 2, Checkbox = 3, Expander = "expander" }
     local rows = n6.JunkWindow.EditSettings(lib)
     local names = {}
     for _, row in ipairs(rows) do names[#names + 1] = row.name:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") end
     local joined = table.concat(names, "|")
-    for _, want in ipairs({ "Size", "Scale", "Icon Size", "Icon Padding", "Stacks Shown", "Text", "Growth", "Visibility",
+    for _, want in ipairs({ "Size", "Scale", "Icon Size", "Icon Padding", "Stacks Shown", "Text", "Growth",
                             "Show Prices", "Fading", "Faded Opacity", "Fade In Seconds", "Fade Out Seconds", "Seconds Before Fading" }) do
         assert(joined:find(want, 1, true), "Edit Mode row missing: " .. want)
     end
@@ -345,8 +345,10 @@ do
     assert(not scale.hidden(), "opening Size shows its rows")
     scale.set(nil, 70)
     assert(s.scale == 70 and scale.get() == 70, "Scale is saved")
-    for _, row in ipairs(rows) do if row.name == "Visibility" then row.set(nil, "ooc") end end
-    assert(n6.JunkWindow.Visibility() == "ooc", "picking a visibility saves it")
+    assert(not joined:find("Visibility", 1, true), "when the overlay shows is on the settings page, not in Edit Mode")
+    e6.OrganonDB = { junk = { threshold = 7 } }
+    n6.Database:Initialize()
+    assert(n6.db.junk.freeSlots == 7 and n6.db.junk.threshold == nil, "a picked free-slot number carries over")
 end
 -- the window runs: every growth direction and visibility lays out and fades without errors
 do

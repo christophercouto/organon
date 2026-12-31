@@ -33,38 +33,6 @@ Helpers.hoverAll(frame)
 local text = table.concat(Helpers.texts(frame), "\n")
 assert(text:find("Crate Price and Favor", 1, true) and text:find("Hold Shift for Details", 1, true), "page and preview")
 print("PASS: Waylaid Crates")
--- Craftsman's Writs
-assert(C.WritItem("Craftsman's Writ: Dark Leather Shoulders") == "Dark Leather Shoulders", "writ name")
-assert(not C.WritItem("Waylaid Crate: Apprentice Ore"), "not a writ")
-env.GetItemInfoInstant = function(name) return name == "Dark Leather Shoulders" and 777 or nil end
-prices[777] = 200
-local wl = {}
-local wtip = { AddDoubleLine = function(_, a, b) wl[#wl + 1] = a .. "|" .. b end }
-assert(not C.DecorateWrit(wtip, "Craftsman's Writ: Dark Leather Shoulders"), "writs off by default")
-ns.db.tooltips.craftsmansWrits = true
-assert(C.DecorateWrit(wtip, "Craftsman's Writ: Dark Leather Shoulders") and #wl == 1 and wl[1]:find("Craftsman's Writ|", 1, true), "writ line")
-assert(ns.db.tooltips.writItems["Dark Leather Shoulders"] == nil, "the writ list answers before the game lookup")
-print("PASS: Craftsman's Writs")
--- writ items
-assert(not C.IsWritItem("Dark Leather Shoulders"), "writ items off by default")
-ns.db.tooltips.craftsmansWritItems = true
-assert(C.IsWritItem("Dark Leather Shoulders") and not C.IsWritItem("Linen Cloth"), "any item a writ can ask for")
-local tl = {}
-assert(C.DecorateWritItem({ AddLine = function(_, t) tl[#tl + 1] = t end }, "Dark Leather Shoulders") and tl[1] == "Craftsman's Writ item", "line")
-local count = 0
-for _ in pairs(ns.WritItemIDs) do count = count + 1 end
-assert(count == 150, "every writ")
-ns.SettingsWindow.Show("Tooltips")
-Helpers.hoverAll(ns.SettingsWindow.GetFrame())
-assert(table.concat(Helpers.texts(ns.SettingsWindow.GetFrame()), "\n"):find("Mark Writ Items", 1, true), "option on the page")
-print("PASS: Writ items")
--- item IDs from the writ list, with the count
-assert(ns.WritItemIDs["Crafted Solid Shot"][2] == 200, "count from the list")
-prices[8069] = 3
-local pl = {}
-C.DecorateWrit({ AddDoubleLine = function(_, a, b) pl[#pl + 1] = b end }, "Craftsman's Writ: Crafted Solid Shot")
-assert(pl[1] and pl[1] ~= "no price", "priced by list ID times count")
-print("PASS: writ item IDs")
 -- crates are known by item ID
 assert(C.Lookup("anything", 248683) == C.DATA["apprentice ore"], "crate by item ID")
 assert(C.Lookup("Waylaid Crate: Apprentice Ore", 1) == C.DATA["apprentice ore"], "name still works")
@@ -113,15 +81,13 @@ env.Auctionator.API.v1.GetAuctionAgeByItemID = function() return 2 end
 db.waylaidCrates = true
 local function crate(shift) return draw(function(t) C.Decorate(t, "Waylaid Crate: Apprentice Ore", shift, 248683) end) end
 local out = crate(false)
-assert(#out == 2 and out[1] == "Merchant's Favor|5|T135725:14:14:0:0:64:64:5:59:5:59|t", "the Favor it pays, without Shift")
+assert(#out == 2 and out[1] == "Merchant's Favor|5 |T135725:12:12:0:0:64:64:5:59:5:59|t|TInterface\\MoneyFrame\\UI-CopperIcon:12:2:0:0:16:16:15:16:0:16|t", "the Favor it pays, without Shift")
 assert(out[2]:find("^20 x Tin Ore|%d") , "the cheapest item and its price on one line")
 db.countItems, db.priceAge = true, true
 out = crate(false)
 assert(out[2] == "20 x Tin Ore (12)|" .. C.Money(800) and #out == 2, "the count leaves the price whole; no age without Shift: " .. table.concat(out, ";"))
 out = crate(true)
 assert(#out == 4 and out[3]:find("20 x Copper Ore", 1, true) and out[4] == "Price from 2 days ago", "Shift: every item and the age")
-local function writ(shift) return draw(function(t) C.DecorateWrit(t, "Craftsman's Writ: Dark Leather Shoulders", function() return 5 end, shift) end) end
-assert(#writ(false) == 1 and #writ(true) == 2, "a writ's price age with Shift only")
 env.C_CurrencyInfo = { GetCurrencyInfo = function(id) return id == 3402 and { iconFileID = 99 } or nil end }
 assert(C.FavorText(5):find("|T99:", 1, true), "the game's own icon for the currency")
 for name, favor in pairs({ ["Apprentice Fabrics"] = 10, ["Journeyman Herbs"] = 10, ["Earthly Expert Herbs"] = 15, ["Expert Parts"] = 30, ["Artisan Ingots"] = 40 }) do
@@ -135,19 +101,9 @@ assert(C.IsCrateItem(2770) and not C.IsCrateItem(1), "crate items")
 local auctionator = env.Auctionator
 env.Auctionator = nil
 assert(crate(false)[1]:find("^Merchant's Favor|5"), "the Favor needs no Auctionator")
-assert(#draw(function(t) C.DecorateWrit(t, "Craftsman's Writ: Dark Leather Shoulders") end) == 0, "no writ price line")
 env.Auctionator = auctionator
--- Mark Writ Items: only the writs in the bags
-C.SetWritMarks("carried")
-env.C_Container = { GetContainerNumSlots = function(bag) return bag == 0 and 2 or 0 end,
-    GetContainerItemInfo = function(_, slot) return slot == 1 and { hyperlink = "|Hitem:1|h[Craftsman's Writ: Dark Leather Shoulders]|h" } or nil end }
-C.ForgetCarried()
-assert(C.IsWritItem("Dark Leather Shoulders") and not C.IsWritItem("Blue Overalls"), "carried writs only")
-C.SetWritMarks("all")
-assert(C.IsWritItem("Blue Overalls"), "every writ item")
-C.SetWritMarks("off")
-assert(C.WritMarks() == "off" and not C.IsWritItem("Blue Overalls"), "marks off")
-print("PASS: crate and writ options")
+assert(C.Money(12345):find("^1 |T.- 23 |T.- 45 |T"), "a space between a number and its coin")
+print("PASS: crate options")
 
 -- Show Item Marks, and which items follow Shift, through the tooltip itself
 local post, held = nil, false
@@ -164,7 +120,7 @@ env.GameTooltip = gt
 C.started = nil
 C.Start()
 local function hover(id, shift) tipLines, held = {}, shift; post(gt, { id = id }); return #tipLines, gt.organonCrate end
-db.waylaidCrates, db.craftsmansWrits, db.markCrateItems = false, false, true
+db.waylaidCrates, db.markCrateItems = false, true
 assert(hover(2770, false) == 1, "marks always show by default")
 db.itemMarks = "shift"
 local n, follows = hover(2770, false)
@@ -176,3 +132,57 @@ db.waylaidCrates, db.waylaidCratesAll, db.priceAge = true, false, true
 n, follows = hover(248683, false)
 assert(n == 2 and follows and hover(248683, true) == 3, "the age alone makes a crate follow Shift")
 print("PASS: item marks and Shift")
+
+-- settings left from when Craftsman's Writs were covered are dropped, the rest stay
+local old, after = Helpers.load("Organon", { saved = { OrganonDB = { tooltips = { craftsmansWrits = true, writItems = { a = 1 }, waylaidCrates = true } } } })
+Helpers.fire(old, "ADDON_LOADED", "Organon")
+assert(after.db.tooltips.craftsmansWrits == nil and after.db.tooltips.writItems == nil and after.db.tooltips.waylaidCrates, "old writ settings")
+print("PASS: old writ settings")
+
+-- where the tooltip can hold it, the Favor icon is laid over its line, round, and goes away with the tooltip
+db.itemMarks, db.priceAge = "always", false
+local full, cleared = Helpers.newFrame(), nil
+local rows = {}
+for i = 1, 6 do
+    for _, side in ipairs({ "TextLeft", "TextRight" }) do
+        local fs = { color = { 1, 1, 1 } }
+        function fs:GetText() return self.text end
+        function fs:SetText(v) self.text = v end
+        function fs:GetTextColor() return unpack(self.color) end
+        function fs:SetTextColor(...) self.color = { ... } end
+        function fs:Show() end
+        function fs:Hide() end
+        env["FullTip" .. side .. i] = fs
+    end
+end
+local function add(l, r)
+    rows[#rows + 1] = true
+    env["FullTipTextLeft" .. #rows].text, env["FullTipTextRight" .. #rows].text = l, r
+end
+rawset(full, "AddLine", function(_, l) add(l) end)
+rawset(full, "AddDoubleLine", function(_, l, r) add(l, r) end)
+rawset(full, "NumLines", function() return #rows end)
+rawset(full, "GetName", function() return "FullTip" end)
+rawset(full, "NineSlice", false)
+rawset(full, "HookScript", function(_, script, fn) if script == "OnTooltipCleared" then cleared = fn end end)
+local icons = {}
+rawset(full, "CreateMaskTexture", function() return Helpers.newFrame() end)
+rawset(full, "CreateTexture", function()
+    local t = Helpers.newFrame()
+    rawset(t, "SetPoint", function(self, _, line) rawset(self, "over", line) end)
+    rawset(t, "Show", function(self) rawset(self, "up", true) end)
+    rawset(t, "Hide", function(self) rawset(self, "up", false) end)
+    icons[#icons + 1] = t
+    return t
+end)
+env.GameTooltip = full
+C.started = nil
+C.Start()
+held = false
+add("Waylaid Crate"); add("Auction", "34"); add("A quest line")
+post(full, { id = 248683 })
+assert(env.FullTipTextLeft3.text == "Merchant's Favor" and not env.FullTipTextRight3.text:find("135725", 1, true), "the line only keeps room")
+assert(#icons == 1 and icons[1].up and icons[1].over == env.FullTipTextRight3, "the icon is over the moved line")
+cleared(full)
+assert(not icons[1].up, "gone with the tooltip")
+print("PASS: round Favor icon")

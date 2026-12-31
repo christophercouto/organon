@@ -187,6 +187,14 @@ function GearMenu.FilterResults(results)
     local F = ns.Filters
     GearMenu.sortCalls = (GearMenu.sortCalls or 0) + 1
     if not GearMenu.FilterEnabled() or type(results) ~= "table" then return end
+    -- the results can't be read here (see Lockdown.lua): show none, or leave Blizzard's untouched list as it is
+    if ns.Lockdown.IsActive() then
+        GearMenu.playerIds = {}
+        if ns.Lockdown.IsBlank() then
+            for i = #results, 1, -1 do results[i] = nil end
+        end
+        return
+    end
     GearMenu.lastTotal = #results
     -- Playstyle and No bosses defeated can only be seen and changed in the gear menu, so with that feature off a
     -- saved pick does nothing
@@ -205,6 +213,7 @@ function GearMenu.FilterResults(results)
     GearMenu.playerIds = players
     if want == nil and not fresh and not groupFilters and not playerFilters and not split
         and not hideDelisted and range <= 0 then return end
+    ns.Lockdown.Touch()
     local kept = 0
     local count = #results
     for i = 1, count do
@@ -240,15 +249,23 @@ function GearMenu.HookResults()
     if type(_G.LFGBrowseUtil_SortSearchResults) ~= "function" then return false end
     hooksecurefunc("LFGBrowseUtil_SortSearchResults", GearMenu.FilterResults)
     local frame = _G.LFGBrowseFrame
-    if frame and type(frame.UpdateResults) == "function" then hooksecurefunc(frame, "UpdateResults", function() if ns.ExtendedWindow then ns.ExtendedWindow.Fill() end end) end
+    if frame and type(frame.UpdateResults) == "function" then 
+        hooksecurefunc(frame, "UpdateResults", function()
+            if ns.ExtendedWindow then ns.ExtendedWindow.Fill() end
+            ns.Lockdown.ShowReason()
+        end)
+    end
+    ns.Lockdown.WatchRows()
     sortHooked = true
     return true
 end
 
 -- Rebuild the visible list from the current results, so a new pick shows without searching again.
 function GearMenu.Refresh()
+    if ns.Lockdown.IsActive() then return end    -- rebuilt when it ends
     local frame = _G.LFGBrowseFrame
     if (GearMenu.FilterEnabled() or sortHooked) and frame and frame:IsShown() and type(frame.UpdateResultList) == "function" then
+        ns.Lockdown.Touch()
         local ok, err = pcall(frame.UpdateResultList, frame)
         if not ok then geterrorhandler()(err) end
     end
@@ -272,7 +289,7 @@ local function dropDelisted()
 end
 
 function GearMenu.OnResultUpdated(id)
-    if pending or not (ns.db and ns.db.hideDelisted == true) or not C_LFGList then return end
+    if pending or not (ns.db and ns.db.hideDelisted == true) or not C_LFGList or ns.Lockdown.IsActive() then return end
     local ok, info = pcall(C_LFGList.GetSearchResultInfo, id)
     if ok and type(info) == "table" and info.isDelisted and not info.hasSelf then
         pending = true

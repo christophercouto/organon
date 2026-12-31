@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/banner.png" alt="organon. an instrument of intuition. open source, built from the source, forever."></p>
 
-<p align="center"><b><a href="#organon-core">core</a></b> · <b><a href="#organon-synodía">synodía</a></b> · <b><a href="#organon-sýnthesis">sýnthesis</a></b> · <a href="#install">install</a></p>
+<p align="center"><b><a href="#organon-core">core</a></b> · <b><a href="#organon-synodía">synodía</a></b> · <b><a href="#organon-epibolḗ">epibolḗ</a></b> · <a href="#install">install</a></p>
 
 ## what is organon
 
@@ -18,7 +18,7 @@ manner. each is an addon in its own folder, and everything in it is yours to tur
 |:-:|:--|:--|:--|:--|
 | <img src="assets/logo.png" width="56" alt=""> | **[organon: core](#organon-core)** | the instrument | the foundation, and the small corrections | nothing |
 | <img src="assets/synodia-logo.png" width="56" alt=""> | **[organon: synodía](#organon-synodía)** | a company of travellers | looking for group | nothing |
-| <img src="assets/synthesis-logo.png" width="56" alt=""> | **[organon: sýnthesis](#organon-sýnthesis)** | a putting together | skins modules and addons within the organon ecosystem | what it skins |
+| <img src="assets/epibole-logo.png" width="56" alt=""> | **[organon: epibolḗ](#organon-epibolḗ)** | a casting upon | mouseover casting | nothing |
 
 ## organon: core
 
@@ -29,7 +29,7 @@ own. `/organon` opens the settings, a window in the manner of blizzard's own.
 
 - **make room overlay**: with a full bag, a small window lists your cheapest junk, so you needn't sift through it.
 - **three item lists**: say once what is for destroy, for vendor or a keepsake. auto-vendor sells what you marked.
-- **tooltips**: what a waylaid crate or a craftsman's writ asks for and what it costs, said on the item.
+- **tooltips**: what a waylaid crate pays and the cheapest way to fill it, and what a craftsman's writ should earn or cost you.
 - **edit mode nudge**: exact positions for any frame that uses edit mode, blizzard's or another addon's.
 
 <details>
@@ -51,6 +51,9 @@ own. `/organon` opens the settings, a window in the manner of blizzard's own.
 - if auctionator is loaded it can price by the last scan instead of the vendor.
 - if polestar or ellesmereui is already deleting junk, organon asks before it switches that off, so only one is at work. say
   no, and nothing changes. turning the overlay off puts theirs back.
+- it looks like blizzard's own. if you use ellesmereui or flareui, it matches that instead: ellesmereui's item slots in
+  your theme and font, or flareui's round slots with a bronze rim. to keep blizzard's look, set overlay appearance to
+  blizzard. that takes a reload.
 
 **the lists** say what each item is, in three ways:
 
@@ -78,24 +81,15 @@ prices come from auctionator's last scan and need auctionator. the rest works wi
 - crate price and favor: the merchant's favor a crate pays, and the cheapest item to fill it with. the favor amounts come
   from players' reports, as the game doesn't show them.
 - hold shift for details: everything the crate takes with its price, cheapest first.
+- show how many you have: how many of the item you already have, such as (12). the price stays that of the full amount.
+- show price age: how many days old the price is, while you hold shift.
 - mark crate items: a line on anything a crate can be filled with, so you keep it for later.
+- show item marks: the line from mark crate items always, or only while you hold shift.
 
 **craftsman's writs**
 
-- writ prices: the price of the item a writ asks for.
-- mark writ items: a line on the items writs ask for, either every writ or only the ones you carry.
-
-> [craftman's helper](https://github.com/emsw0rth/craftmanshelper) by emsworth is an addon we love. it is a full suite
-> for writs, and it does far more than we do. organon only means to tell you, at a glance, what one will cost. if you
-> want the whole experience, and don't mind the full set of features, use craftman's helper.
-
-<p align="center"><img src="assets/tooltip-writ.png" width="49%" alt="a craftsman's writ tooltip with the price of the item it asks for."></p>
-
-**for both**
-
-- show item marks: the lines from the two mark options always, or only while you hold shift.
-- show how many you have: how many of the item you already have, such as (12). the price stays that of the full amount.
-- show price age: how many days old the price is, while you hold shift.
+- writ profit or loss: the average of a writ's coin pouch, less the auction price of the item it asks for. hold shift to
+  see how it was worked out. the averages are players' estimates, as blizzard gives only the most a pouch can hold.
 
 </details>
 
@@ -182,6 +176,9 @@ filter is on, and clears them.
 - **player level range**: only players within 3, 5 or 10 levels of yours.
 - **hide delisted listings**: leaves out groups and players whose listing was taken down since your search.
 - **reset filters on login**: a clean start each time. left off, your filters are remembered.
+- **window appearance**: there only while ellesmereui skins the looking for group window. what synodía adds to it then
+  matches. blizzard puts synodía's own parts back, after a reload. ellesmereui's skin of the window is switched off in
+  ellesmereui.
 
 </details>
 
@@ -193,28 +190,49 @@ filter is on, and clears them.
 - there is no language filter. the game's search sends no language to filter on.
 - settings are saved in `OrganonSynodiaDB`.
 
-## organon: sýnthesis
+## organon: epibolḗ
 
-![organon: sýnthesis. dressed for the interface you use.](assets/banner-synthesis.png)
+![organon: epibolḗ. mouseover casting.](assets/banner-epibole.png)
 
-*sýnthesis* (sin-thuh-sis), from the ancient greek σύνθεσις: *syn*, together, and *thesis*, a placing.
+*epibolḗ* (eh-pee-boh-lay), from the ancient greek ἐπιβολή: *epi*, upon, and *bolḗ*, a throw. a casting upon someone. for
+epicurus it was also the mind turned toward a thing, so as to grasp it directly. aristotle's word for that thing would be
+*tóde ti*: this one, here.
 
-organon looks like blizzard's interface. if yours doesn't, sýnthesis skins the modules and addons within the organon
-ecosystem to match it. it adds skins, and nothing else. so far it dresses the make room overlay, in one of three flavours:
+point at a unit frame and press a key. the spell goes to whoever is under your pointer, and your target stays as it was.
+away from unit frames, the same keys do what they always do.
 
-- **blizzard**: organon as it comes. the default.
-- **flareui**: round slots with a bronze rim.
-- **ellesmereui**: its own item slots, in your theme and font.
+- **one list**: every binding on one page, in the manner of blizzard's own key bindings. two keys for each.
+- **any unit frame**: your own, your target, party, raid and boss, blizzard's or another addon's.
+- **quick bind**: open your spellbook, point at a spell, press its key, and go on to the next.
 
-and synodía's parts of the looking for group window, the filters, the players list and the categories, can match
-ellesmereui's skin of that window.
+<details>
+<summary><b>what you can bind</b></summary>
+
+- **spells**: cast at the highest rank you know, or at the one rank you choose.
+- **dispel and resurrect**: bound once for all your characters. each casts its own class's spell.
+- **macros and trinkets**: write `[@mouseover]` in a macro to have it act on the one you point at.
+- **target and menu**: left and right click as they come, and free to move elsewhere.
+
+keys, mouse buttons and the mouse wheel all work, with alt, ctrl and shift.
+
+</details>
+
+<details>
+<summary><b>when you change talents</b></summary>
+
+your spells belong to the character and stay in the list. one your current talents don't have turns grey and gives up its
+key until you change back. a binding can also be kept to one set of talents.
+
+</details>
 
 **good to know**
 
-- the overlay's flavours need core. a flavour applies only while the interface it is made for is loaded.
-- the looking for group flavour needs synodía and ellesmereui. with synodía alone, installing sýnthesis turns it on.
-- with core, pick them in `/organon`, under interface > synthesis. a change takes a reload.
-- settings are saved in `OrganonSynthesisDB`.
+- it works alone, or beside core. `/epibole` opens the page: in organon's settings when organon is there, in a window of its
+  own when it isn't.
+- blizzard's own click cast bindings come first, if you have set any. run one click casting addon at a time.
+- bindings can't be changed in combat. the game doesn't allow it.
+- nameplates aren't supported.
+- settings are saved in `OrganonEpiboleDB`.
 
 ## install
 
@@ -222,9 +240,9 @@ copy the folders you want into `Interface\AddOns\`, inside your `_forever_` fold
 
 - `Organon`: core
 - `OrganonSynodia`: synodía
-- `OrganonSynthesis`: sýnthesis, together with `Organon`, or with `OrganonSynodia` for ellesmereui's look
+- `OrganonEpibole`: epibolḗ
 
-all three speak english, portuguese (brazil or portugal) and latin american spanish, and follow the language of your game
+they all speak english, portuguese (brazil or portugal) and latin american spanish, and follow the language of your game
 unless you pick another in the settings.
 
 ## on principle
@@ -241,15 +259,16 @@ decide what belongs, and when it is finished. coding agents have their own page,
 
 - [LibEditMode](https://github.com/p3lim-wow/LibEditMode) by p3lim is bundled unmodified, under its own license
   (`Organon/Libs/LibEditMode/LICENSE.txt`).
-- craftsman's writs are new in forever, but nearly all of them ask for classic items. the ids of those items come from
+- nearly all craftsman's writs ask for classic items. the ids of those items come from
   [wow-classic-items](https://github.com/Nakroma/wow-classic-items) by nakroma (mit). the list of writs comes from
-  wowhead's forever writ guide.
+  wowhead's forever writ guide, and the coin pouch averages from
+  [craftsman forever](https://www.curseforge.com/wow/addons/craftsmanforever).
 
 ## status
 
-work in progress, and it moves quickly. core and synodía work in the game today. sýnthesis is new, and still to be tried
-there. there are no releases yet. needs world of warcraft:
-forever (interface 16001).
+work in progress, and it moves quickly. core and synodía work in the game today. epibolḗ is new, and
+so are the looks that match ellesmereui and flareui. they are not fully tried there yet. there are no releases yet.
+needs world of warcraft: forever (interface 16001).
 
 ## license
 

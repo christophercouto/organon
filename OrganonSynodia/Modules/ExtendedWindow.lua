@@ -266,6 +266,10 @@ local function openingHint(browse)
     if category == nil or category == 0 then text:SetText(L["Pick a category to see groups and players"]) end
 end
 
+function Ext.Clear()
+    if box then box:RemoveDataProvider() end
+end
+
 -- (re)fills the Players list from the ids the filter pass set aside; empty while a search runs or finds nothing
 function Ext.Fill()
     if not (Ext.IsOn() and box) then return end
@@ -331,6 +335,11 @@ function Ext.Start(attempt)
     splitListing()
     extendBackground(browse)
     if browse.NoResultsFound then browse.NoResultsFound:SetWidth(480) end    -- stock 240 wraps for the narrow window
-    if browse.UpdateResultList then pcall(browse.UpdateResultList, browse) end
+    ns.Lockdown.Touch()
+    if ns.Lockdown.IsActive() then
+        ns.Lockdown.Clear()
+    elseif browse.UpdateResultList then
+        pcall(browse.UpdateResultList, browse)
+    end
     if ns.InlineFilter and ns.InlineFilter.IsOn() then ns.InlineFilter.Update() end
 end

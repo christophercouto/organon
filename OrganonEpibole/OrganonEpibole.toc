@@ -1,0 +1,28 @@
+## Interface: 16001
+## Title: Organon: Epibole (Mouseover Casting)
+## Notes: Keys and mouse buttons that cast on the unit frame you point at. Works alone or beside Organon.
+## Notes-ptBR: Teclas e botões do mouse que lançam feitiços no quadro de unidade apontado. Funciona sozinho ou com o Organon.
+## Notes-esMX: Teclas y botones del mouse que lanzan hechizos sobre el marco de unidad que señalas. Funciona solo o junto a Organon.
+## Author: Christopher
+## Version: 0.1.0
+## IconTexture: Interface\AddOns\OrganonEpibole\Media\logo.tga
+## OptionalDeps: Organon
+## SavedVariables: OrganonEpiboleDB
+## LoadSavedVariablesFirst: 1
+## X-License: MIT
+
+Core\Language.lua
+Locales\enUS.lua
+Locales\ptBR.lua
+Locales\ptPT.lua
+Locales\esMX.lua
+Core\Init.lua
+Core\Database.lua
+Modules\Bindings.lua
+Modules\Casting.lua
+Settings\Kit.lua
+Settings\Page.lua
+Settings\OrganonPage.lua
+Settings\Window.lua
+Core\Slash.lua
+Core\Boot.lua

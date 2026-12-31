@@ -17,3 +17,4 @@ L["Hides the greyed-out listings, groups and players alike, that were taken down
 L["A listing taken down while you look at the list is hidden once your pointer leaves the window and no row is selected."] = "Uma listagem retirada enquanto vê a lista é escondida quando o rato sai da janela e não há nenhuma linha selecionada."
 L["Reset filters"] = "Repor filtros"
 L["Type /reload for a change to take full effect."] = "Escreva /reload para a alteração ter pleno efeito."
+L["The game hides listings from addons in here. They come back when you leave."] = "O jogo esconde as listagens aos addons aqui. Voltam quando sair."

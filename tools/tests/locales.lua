@@ -18,7 +18,7 @@ local function marks(text)
     return table.concat(found)
 end
 
-for _, folder in ipairs({ "Organon", "OrganonSynodia", "OrganonSynthesis" }) do
+for _, folder in ipairs({ "Organon", "OrganonSynodia", "OrganonEpibole" }) do
     local en = strings(folder, "enUS")
     for _, locale in ipairs({ "ptBR", "esMX" }) do
     local pt, where = strings(folder, locale), folder .. " " .. locale
@@ -42,7 +42,7 @@ for _, folder in ipairs({ "Organon", "OrganonSynodia", "OrganonSynthesis" }) do
 end
 
 -- ptPT only rewords lines that ptBR has, and keeps their placeholders
-for _, folder in ipairs({ "Organon", "OrganonSynodia", "OrganonSynthesis" }) do
+for _, folder in ipairs({ "Organon", "OrganonSynodia", "OrganonEpibole" }) do
     local br, space = strings(folder, "ptBR"), { locale = "ptPT", L = {} }
     assert(loadfile(folder .. "/Locales/ptPT.lua"))(folder, space)
     for key, value in pairs(space.L) do
@@ -66,8 +66,6 @@ assert(loaded("Organon", "ptBR").L["Open Organon settings"]:find("configuraçõe
 assert(loaded("Organon", "esMX").L["Close"] == "Cerrar", "Spanish on a Latin American client")
 assert(loaded("Organon", "enUS").L["Close"] == "Close", "English elsewhere")
 assert(loaded("Organon", "frFR").L["Close"] == "Close", "English where there is no translation")
-assert(loaded("Organon", "esMX").WaylaidCrates.WritItem("Libranza del artesano: Sobrehombros de cuero oscuro")
-    == "Sobrehombros de cuero oscuro", "Spanish writ name")
 
 -- the player's choice wins over the game's language, names read while loading included
 local portugal = loaded("Organon", "enUS", { OrganonDB = { language = "ptPT" } })
@@ -100,17 +98,9 @@ Helpers.hoverAll(home.SettingsWindow.GetFrame())
 assert(table.concat(Helpers.texts(home.SettingsWindow.GetFrame()), "\n"):find("\nLanguage\n", 1, true), "language choice")
 
 -- each toc loads saved settings before the files, or the choice could not be read
-for _, folder in ipairs({ "Organon", "OrganonSynodia", "OrganonSynthesis" }) do
+for _, folder in ipairs({ "Organon", "OrganonSynodia", "OrganonEpibole" }) do
     local toc = io.open(folder .. "/" .. folder .. ".toc"):read("*a")
     assert(toc:find("## LoadSavedVariablesFirst: 1", 1, true), folder .. ": saved settings first")
 end
 
--- a Portuguese writ is read, and its item found by the name the game gives it
-local env, pt = Helpers.load("Organon", { locale = "ptBR" })
-pt.db = { tooltips = {} }
-env.C_Item = { GetItemNameByID = function(id) return id == 4252 and "Omoplatas de Couro Escuro" or nil end }
-local Crates = pt.WaylaidCrates
-local item = Crates.WritItem("Escritura do Artífice: Omoplatas de Couro Escuro")
-assert(item == "Omoplatas de Couro Escuro", "writ name")
-assert(Crates.ResolveItemID(item) == 4252, "writ item")
-print("PASS: Portuguese and Spanish strings and writs")
+print("PASS: Portuguese and Spanish strings")

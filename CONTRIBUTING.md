@@ -17,11 +17,12 @@ before anything else, decide where a change belongs.
 |:--|:--|:--|
 | `Organon` (core) | small corrections to the game's own interface | nothing |
 | `OrganonSynodia` | looking for group | nothing. it works beside core, never because of it |
-| `OrganonSynthesis` | skins for modules and addons within the organon ecosystem, to match another interface | what it skins |
+| `OrganonEpibole` | mouseover casting | nothing. it works beside core, never because of it |
 
-anything made for one particular interface goes in synthesis. core and synodia look like blizzard's, and nothing else.
+organon modules look like blizzard's. a skin that matches another interface goes in the `Skins` folder of the module it
+dresses, and changes only how it looks.
 
-a change that fits none of the three may still be a good addon. it just isn't this one.
+a change that fits none of them may still be a good addon. it just isn't this one.
 
 ## 2. on interpretation: say it plainly
 

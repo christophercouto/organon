@@ -70,6 +70,11 @@ local previews = {}
 
 previews.window = P.New(function(canvas) return slots(canvas, "s", 4, THREE) + 4 end)
 
+previews.freeSlots = P.New(function(canvas)
+    canvas:Text("free", string.format(L["Bag slots %d/%d"], ns.db.junk.freeSlots or 3, 64), canvas.width / 2, 4, "heading", GOLD, "CENTER")
+    return slots(canvas, "s", 24, THREE) + 4
+end)
+
 previews.white = P.New(function(canvas)
     return slots(canvas, "s", 4, { THREE[1], { icon = "INV_Misc_Rune_01", price = "3s" }, armed({ icon = "INV_Misc_Rune_02", price = "5s" }) }) + 4
 end)
@@ -146,6 +151,31 @@ previews.lists = P.New(function(canvas)
     return zy + 36
 end)
 
+-- three slots as Appearance would draw them now
+previews.appearance = P.New(function(canvas)
+    local skin = ns.Skins.Active()
+    local key = skin and skin.addon or "blizzard"
+    local x0 = math.floor((canvas.width - (3 * CELL + 2 * GAP)) / 2)
+    for i, stack in ipairs(THREE) do
+        local slot = canvas:Object(key .. i, "Frame")
+        slot:SetSize(CELL, CELL)
+        slot:SetPoint("TOPLEFT", canvas.frame, "TOPLEFT", x0 + (i - 1) * (CELL + GAP), -4)
+        if not slot.built then
+            if skin then
+                slot.built = true
+                slot.icon = slot:CreateTexture(nil, "ARTWORK")
+                slot.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+                skin.Sample(slot, CELL)
+            else
+                buildSlot(slot)
+                slot.red:Hide()
+            end
+        end
+        slot.icon:SetTexture(ICON .. stack.icon)
+    end
+    return CELL + 8
+end)
+
 local function on() return ns.db.junk.enabled == true end
 local function off() return not on() end
 
@@ -160,7 +190,35 @@ ns.SettingsUI.AddPage(L["Bags & Looting"], function(content)
             desc = L["Shows your cheapest junk in a small overlay while your bags are nearly full: grey items, and white and green items on the Marked for Vendor list.\n* Ctrl + Left Click: delete a stack. Delete on One Click sets which items need a second click\n* Middle Click: add it to Marked for Keepsake, so it is never listed again\nFor items on the Marked for Destroy list, an Incinerate button appears above the overlay. Each click destroys one stack.\nIf Polestar's Bag space or EllesmereUI's Junk Items window is on, Organon asks before it switches that off. Say no, and the overlay stays off. It is switched back on when you turn the overlay off."],
             default = L["Off"], preview = previews.window,
         })
-    stack:Paragraph(L["When the overlay shows, and its size, spacing, growth and fading, are set in Edit Mode, in the overlay's own settings."])
+    local when = {}
+    for _, v in ipairs(ns.JunkWindow.VISIBILITIES) do when[#when + 1] = { id = v.id, label = v.label } end
+    stack:Dropdown(L["Show Make Room Overlay"], when,
+        function() return ns.JunkWindow.Visibility() end,
+        function(value) ns.db.junk.visibility = value; ns.JunkWindow.Refresh(); stack:Refresh() end, on, {
+            desc = L["When the overlay shows while you carry junk:\n* Always\n* Bags Nearly Full: once you have as few free bag slots as set below\n* Out of Combat: whenever you are not fighting\n* Mouseover: while your mouse is over it\nWhile you carry something on the Marked for Destroy list, it shows whichever you pick."],
+            default = L["Bags Nearly Full"], defaultValue = "low", needs = needsWindow, isDisabled = off, preview = previews.window,
+        })
+    local function nearlyFull() return on() and ns.JunkWindow.Visibility() == "low" end
+    stack:Slider(L["Show at This Many Free Slots or Fewer"], 1, 30, 1,
+        function() return ns.db.junk.freeSlots or 3 end,
+        function(value) ns.db.junk.freeSlots = math.floor(value + 0.5); ns.JunkWindow.Refresh() end, "%d", nearlyFull, {
+            desc = L["With Bags Nearly Full picked above, the overlay shows once you have this many free bag slots or fewer."],
+            default = 3, needs = needsWindow, isDisabled = function() return not nearlyFull() end, preview = previews.freeSlots,
+            wrap = true,
+        })
+    -- only worth a row while there is an interface to match
+    local skin = ns.Skins.Available()
+    if skin then
+        stack:Dropdown(L["Overlay Appearance"], { { id = "auto", label = L["Automatic"] }, { id = "blizzard", label = "Blizzard" } },
+            function() return ns.db.junk.appearance end,
+            function(value) ns.db.junk.appearance = value end, on, {
+                desc = L["How the Make Room Overlay looks. What it does stays the same:\n* Automatic: matches the interface addon you have loaded\n* Blizzard: action bar slots, as Organon comes"],
+                tip = string.format(L["Automatic is matching %s."], skin.addon),
+                default = L["Automatic"], defaultValue = "auto", needs = needsWindow, isDisabled = off, reload = true,
+                preview = previews.appearance,
+            })
+    end
+    stack:Paragraph(L["The overlay's size, spacing, growth and fading are set in Edit Mode, in its own settings."])
 
     stack:Checkbox(L["Automatically Destroy Least Valuable Item When Bags Are Full"],
         function() return ns.db.junk.destroyForLoot == true end,
