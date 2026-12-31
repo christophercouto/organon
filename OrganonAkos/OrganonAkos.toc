@@ -1,0 +1,29 @@
+## Interface: 16001
+## Title: Organon: Akos (Debuff Removal)
+## Notes: One square per group member that lights when you can remove their debuff, and casts on click. Works alone.
+## Author: Christopher
+## Version: 0.1.0
+## IconTexture: Interface\AddOns\OrganonAkos\Media\logo.tga
+## SavedVariables: OrganonAkosDB
+## X-License: MIT
+
+Locales\enUS.lua
+Core\Init.lua
+Libs\LibEditMode\namespaced.lua
+Libs\LibEditMode\LibEditMode.lua
+Libs\LibEditMode\pools.lua
+Libs\LibEditMode\widgets\button.lua
+Libs\LibEditMode\widgets\checkbox.lua
+Libs\LibEditMode\widgets\coords.lua
+Libs\LibEditMode\widgets\dialog.lua
+Libs\LibEditMode\widgets\divider.lua
+Libs\LibEditMode\widgets\dropdown.lua
+Libs\LibEditMode\widgets\expander.lua
+Libs\LibEditMode\widgets\extension.lua
+Libs\LibEditMode\widgets\slider.lua
+Libs\LibEditMode\widgets\colorpicker.lua
+Core\Database.lua
+Modules\Spells.lua
+Modules\Block.lua
+Settings\Options.lua
+Core\Boot.lua

@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/banner.png" alt="organon. instruments of intuition. open source, built from the source, forever."></p>
 
-<p align="center"><b><a href="#organon-core">core</a></b> · <b><a href="#organon-synodía">synodía</a></b> · <b><a href="#organon-epibolḗ">epibolḗ</a></b> · <a href="#install">install</a></p>
+<p align="center"><b><a href="#organon-core">core</a></b> · <b><a href="#organon-synodía">synodía</a></b> · <b><a href="#organon-epibolḗ">epibolḗ</a></b> · <b><a href="#organon-ákos">ákos</a></b> · <a href="#install">install</a></p>
 
 ## what is organon
 
@@ -19,6 +19,7 @@ manner. each is an addon in its own folder, and everything in it is yours to tur
 | <img src="assets/logo.png" width="56" alt=""> | **[organon: core](#organon-core)** | the instrument | the foundation, and the small corrections | nothing |
 | <img src="assets/synodia-logo.png" width="56" alt=""> | **[organon: synodía](#organon-synodía)** | a company of travellers | looking for group | nothing |
 | <img src="assets/epibole-logo.png" width="56" alt=""> | **[organon: epibolḗ](#organon-epibolḗ)** | a casting upon | mouseover casting | nothing |
+| <img src="assets/akos-logo.png" width="56" alt=""> | **[organon: ákos](#organon-ákos)** | a remedy | debuff removal | nothing |
 
 inside them works *sýnthesis* (sin-thuh-sis), a putting together: if you use another interface, it dresses organon to match.
 so far it does so for the make room overlay, and for what synodía adds to looking for group.
@@ -275,6 +276,38 @@ key until you change back. a binding can also be kept to one set of talents.
 - nameplates aren't supported.
 - settings are saved in `OrganonEpiboleDB`.
 
+## organon: ákos
+
+![organon: ákos. debuff removal.](assets/banner-akos.png)
+
+*ákos* (ah-koss), from the ancient greek ἄκος: a cure, a remedy. heraclitus is said to have given the name to the rites
+that heal the soul.
+
+one small square for each member of your group. it lights when they carry something you can remove, and a click on it
+casts the cure. what you can't remove stays dark.
+
+- **only what you can lift**: magic, curse, poison or disease, by the spells, items and racials you have.
+- **click to cure**: you needn't change your target.
+- **the ones that matter**: a bright edge when it takes away their control, or comes from a boss.
+
+<details>
+<summary><b>what each click does</b></summary>
+
+- **left**: magic or curse. **right**: poison or disease. for shamans, left is poison and right is disease.
+- **shift**: a lighter cast, where your class has one, such as a priest's rank 1 dispel magic.
+- **middle**: anti-venom, the strongest in your bags. with shift, the weakest.
+- **control, on your own square**: what works only on you, such as a restorative potion or stoneform.
+
+</details>
+
+**good to know**
+
+- it works alone, and needs no other addon. `/akos` turns it on and off. `/akos solo` keeps your own square outside a group.
+- move the squares in edit mode. they fade for anyone out of range.
+- the game itself decides what lights up, in a fight and out of it. new spells and items are taken up once the fight ends.
+- it speaks english only, for now.
+- settings are saved in `OrganonAkosDB`.
+
 ## install
 
 copy the folders you want into `Interface\AddOns\`, inside your `_forever_` folder, then restart the game.
@@ -282,8 +315,9 @@ copy the folders you want into `Interface\AddOns\`, inside your `_forever_` fold
 - `Organon`: core
 - `OrganonSynodia`: synodía
 - `OrganonEpibole`: epibolḗ
+- `OrganonAkos`: ákos
 
-they all speak english, portuguese (brazil or portugal) and latin american spanish, and follow the language of your game
+all but ákos speak english, portuguese (brazil or portugal) and latin american spanish, and follow the language of your game
 unless you pick another in the settings.
 
 ## on principle
@@ -299,7 +333,7 @@ decide what belongs, and when it is finished. coding agents have their own page,
 ## credits
 
 - [LibEditMode](https://github.com/p3lim-wow/LibEditMode) by p3lim is bundled unmodified, under its own license
-  (`Organon/Libs/LibEditMode/LICENSE.txt`).
+  (`Libs/LibEditMode/LICENSE.txt`, in core and in ákos).
 - nearly all craftsman's writs ask for classic items. the ids of those items come from
   [wow-classic-items](https://github.com/Nakroma/wow-classic-items) by nakroma (mit). the list of writs comes from
   wowhead's forever writ guide, and the coin pouch averages from
@@ -307,9 +341,9 @@ decide what belongs, and when it is finished. coding agents have their own page,
 
 ## status
 
-work in progress, and it moves quickly. core and synodía work in the game today. epibolḗ is new, and
-so are the looks that match ellesmereui and flareui. they are not fully tried there yet. there are no releases yet.
-needs world of warcraft: forever (interface 16001).
+work in progress, and it moves quickly. core and synodía work in the game today. epibolḗ and
+ákos are new, and so are the looks that match ellesmereui and flareui. they are not fully tried there yet. there are
+no releases yet. needs world of warcraft: forever (interface 16001).
 
 ## license
 

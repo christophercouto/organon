@@ -1,5 +1,5 @@
 -- Every file a .toc lists exists, and every addon file is listed (nothing loads by accident or sits unused).
-for _, addon in ipairs({ "Organon", "OrganonSynodia", "OrganonEpibole" }) do
+for _, addon in ipairs({ "Organon", "OrganonSynodia", "OrganonEpibole", "OrganonAkos" }) do
     local toc = addon .. "/" .. addon .. ".toc"
     local listed, interface = {}, false
     for line in io.lines(toc) do

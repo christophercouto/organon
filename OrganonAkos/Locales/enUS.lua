@@ -1,0 +1,3 @@
+-- Akos: every word a player reads. A missing word shows as its key, which is the English.
+local _, ns = ...
+ns.L = setmetatable({}, { __index = function(_, key) return key end })

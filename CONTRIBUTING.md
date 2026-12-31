@@ -18,6 +18,7 @@ before anything else, decide where a change belongs.
 | `Organon` (core) | small corrections to the game's own interface | nothing |
 | `OrganonSynodia` | looking for group | nothing. it works beside core, never because of it |
 | `OrganonEpibole` | mouseover casting | nothing. it works beside core, never because of it |
+| `OrganonAkos` | debuff removal | nothing. it works beside core, never because of it |
 
 organon modules look like blizzard's. synthesis is how they match another interface: a skin goes in the `Synthesis`
 folder of the module it dresses, and changes only how it looks.

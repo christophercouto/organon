@@ -26,12 +26,13 @@ when two solutions both work, take the one that adds less.
 | `Organon/` | core. depends on no other addon |
 | `OrganonSynodia/` | looking for group. runs alone, or as a page of core's settings |
 | `OrganonEpibole/` | mouseover casting. runs alone, or as a page of core's settings |
+| `OrganonAkos/` | debuff removal. runs alone |
 | `*/Core/` | startup, saved settings and their defaults |
 | `*/Modules/` | the features |
 | `*/Settings/` | the options and their previews |
 | `*/Synthesis/` | synthesis: skins that match another interface, in the addons that have one |
 | `*/Locales/enUS.lua` | every word a player reads |
-| `Organon/Libs/` | other people's libraries. don't edit them |
+| `*/Libs/` | other people's libraries. don't edit them |
 | `tools/tests/` | the tests, and `helpers.lua`, which stands in for the game |
 
 - a new lua file must be listed in its addon's `.toc`.
@@ -58,7 +59,7 @@ when two solutions both work, take the one that adds less.
 - every option has a label, a description and a preview in the info panel. the preview shows what the player will see.
 - player-facing text goes through `L["..."]`, with the english in `Locales/enUS.lua`.
 
-core's settings pages are made with `ns.SettingsUI.AddPage(name, build, section, description)`. synodia's options are
+core's settings pages are made with `ns.SettingsUI.AddPage(name, build, section)`. synodia's options are
 described once, in `OrganonSynodia/Settings/Options.lua`, and drawn from there in both places they appear.
 
 ## writing code
