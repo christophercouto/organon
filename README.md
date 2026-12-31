@@ -30,6 +30,8 @@ own. `/organon` opens the settings, a window in the manner of blizzard's own.
 - **make room overlay**: with a full bag, a small window lists your cheapest junk, so you needn't sift through it.
 - **three item lists**: say once what is for destroy, for vendor or a keepsake. auto-vendor sells what you marked.
 - **tooltips**: what a waylaid crate pays and the cheapest way to fill it, and what a craftsman's writ should earn or cost you.
+  item stats can have a color for each kind.
+- **sync action bars**: with dual specialization, both sets of talents keep the same action buttons.
 - **edit mode nudge**: exact positions for any frame that uses edit mode, blizzard's or another addon's.
 
 <details>
@@ -72,7 +74,7 @@ if they are on that list too. the lists and auto-vendor work with the overlay of
 </details>
 
 <details>
-<summary><b>tooltips: waylaid crates, craftsman's writs</b></summary>
+<summary><b>tooltips: waylaid crates, craftsman's writs, item stats</b></summary>
 
 prices come from auctionator's last scan and need auctionator. the rest works without it.
 
@@ -90,6 +92,25 @@ prices come from auctionator's last scan and need auctionator. the rest works wi
 
 - writ profit or loss: the average of a writ's coin pouch, less the auction price of the item it asks for. hold shift to
   see how it was worked out. the averages are players' estimates, as blizzard gives only the most a pouch can hold.
+
+**item stats**
+
+- color item stats: each kind of stat has its own color, so they are quicker to tell apart. the five main stats, attack,
+  spell and defense stats, and each school of magic. the rest of the tooltip keeps its colors.
+
+</details>
+
+<details>
+<summary><b>sync action bars</b></summary>
+
+change a button with one set of talents, and the other has the change when you switch to it.
+
+- turning it on asks whose buttons to keep. the other set's are replaced, and organon can't bring them back.
+- where a set can't use the shared spell, it keeps what it has on that button.
+- macros carry over too.
+- **recap**: after a switch, a window lists the buttons that were replaced or emptied, what each held and what it holds now.
+  spells left on none of your bars come first. nothing opens when nothing changed. it can be turned off.
+- it is set for each character.
 
 </details>
 
