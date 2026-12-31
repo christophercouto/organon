@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/banner.png" alt="organon. an instrument of intuition. open source, built from the source, forever."></p>
+<p align="center"><img src="assets/banner.png" alt="organon. instruments of intuition. open source, built from the source, forever."></p>
 
 <p align="center"><b><a href="#organon-core">core</a></b> · <b><a href="#organon-synodía">synodía</a></b> · <b><a href="#organon-epibolḗ">epibolḗ</a></b> · <a href="#install">install</a></p>
 
@@ -28,20 +28,24 @@ so far it does so for the make room overlay, and for what synodía adds to looki
 ![organon. where every tool is forged, and every small wrong set right.](assets/banner-core.png)
 
 the foundation, and the bench the rest is worked on. here live the small corrections, each too slight for an addon of its
-own. `/organon` opens the settings, a window in the manner of blizzard's own.
+own.
 
-- **make room overlay**: with a full bag, a small window lists your cheapest junk, so you needn't sift through it.
+- **make room overlay**: as your bags fill, a small window lists your cheapest junk, so you needn't sift through it.
 - **three item lists**: say once what is for destroy, for vendor or a keepsake. auto-vendor sells what you marked.
 - **tooltips**: what a waylaid crate pays and the cheapest way to fill it, and what a craftsman's writ should earn or cost you.
-  item stats can have a color for each kind.
-- **sync action bars**: with dual specialization, both sets of talents keep the same action buttons.
+- **color item stats**: a color for each kind of stat on an item, so they are quicker to tell apart.
+- **sync action bars**: with dual specialization, both sets of talents keep the same action buttons. a recap lists what
+  changed.
 - **edit mode nudge**: exact positions for any frame that uses edit mode, blizzard's or another addon's.
+- **one settings window**: organon, synodía and epibolḗ in one place, in the manner of blizzard's own.
 
 <details>
 <summary><b>make room overlay, item lists, auto-vendor</b></summary>
 
 **the overlay** lists grey items, and white and green items marked for vendor. it never touches a keepsake.
 
+- it shows once you have few free bag slots left, 3 or fewer unless you pick another number. or always, only out of combat,
+  or only under your mouse.
 - ctrl + click deletes a stack. delete on one click says which items go at once: grey items as it comes. any other turns
   red on the first click and goes on the second.
 - middle click puts an item on marked for keepsake.
@@ -110,6 +114,7 @@ change a button with one set of talents, and the other has the change when you s
 
 - turning it on asks whose buttons to keep. the other set's are replaced, and organon can't bring them back.
 - where a set can't use the shared spell, it keeps what it has on that button.
+- the last change wins. a spell both sets can use replaces what the other had on that button, even a spell of its own.
 - macros carry over too.
 - **recap**: after a switch, a window lists the buttons that were replaced or emptied, what each held and what it holds now.
   spells left on none of your bars come first. nothing opens when nothing changed. it can be turned off.
@@ -122,8 +127,8 @@ change a button with one set of talents, and the other has the change when you s
 
 select a frame in edit mode and the controls appear on it, or in a window you can move. the other frames dim meanwhile.
 
-- x and y in pixels, where 0, 0 is the exact center of the screen.
-- arrow keys move it 1 pixel, shift 10. the mouse wheel moves it 1 pixel up or down, with shift left or right.
+- x and y in units, where 0, 0 is the exact center of the screen.
+- arrow keys move it 1 unit, shift 10. the mouse wheel moves it 1 unit up or down, with shift left or right.
 - undo, one move at a time.
 
 five extras, each its own option:
@@ -133,6 +138,18 @@ five extras, each its own option:
 - **centering buttons**: center h, left to right, and center v, top to bottom.
 - **slide to edge buttons**: left, right, up and down, until it touches the next frame, or the edge of the screen.
 - **mirror button**: the same height as another frame, as far from the center, on the other side of the screen.
+
+</details>
+
+<details>
+<summary><b>the settings window</b></summary>
+
+`/organon` opens it. organon, synodía and epibolḗ each have a header there, and one list under it.
+
+- click a name to jump to its options, or fold away the ones you don't need.
+- search goes straight to the option you mean, and lights it up for a moment.
+- point at an option to see what it does, with a preview beside it.
+- defaults resets the list you are in. it asks first, and your item lists and key bindings stay.
 
 </details>
 

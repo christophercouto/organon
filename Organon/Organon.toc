@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: Organon
-## Notes: A quiet set of corrections to the interface, built from Blizzard's own atlas. An instrument of intuition.
-## Notes-ptBR: Um conjunto discreto de correções à interface, feito com o atlas da própria Blizzard. Um instrumento de intuição.
-## Notes-esMX: Un conjunto discreto de correcciones a la interfaz, hecho con el atlas de la propia Blizzard. Un instrumento de intuición.
+## Notes: A quiet set of corrections to the interface, built from Blizzard's own atlas. Instruments of intuition.
+## Notes-ptBR: Um conjunto discreto de correções à interface, feito com o atlas da própria Blizzard. Instrumentos de intuição.
+## Notes-esMX: Un conjunto discreto de correcciones a la interfaz, hecho con el atlas de la propia Blizzard. Instrumentos de intuición.
 ## Author: Christopher
 ## Version: 0.1.0
 ## IconTexture: Interface\AddOns\Organon\Media\logo.tga

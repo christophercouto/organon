@@ -31,7 +31,7 @@ local function content(page)
 
     stack:Section(L["Organon"])
     stack:Paragraph(L["Organon is a quiet set of corrections to the interface. Each begins with one small irritation, worked over until the fix looks like something the game always had. If it still looks added, it is not finished."])
-    stack:Paragraph(L["It is built from Blizzard's own atlas and nothing else, so it asks for no attention. An instrument of intuition."])
+    stack:Paragraph(L["It is built from Blizzard's own atlas and nothing else, so it asks for no attention. Instruments of intuition."])
     stack:Row(L["Version"], ns.version, { desc = L["The version of Organon you are running."] })
     stack:Row(L["Author"], ns.author)
 
