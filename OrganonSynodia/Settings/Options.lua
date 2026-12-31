@@ -1,7 +1,7 @@
 -- Synodia: every option, described once. Settings/OrganonPage.lua shows them in Organon's settings window and
 -- Settings/BlizzardPage.lua in Blizzard's own Options when Organon is not installed.
 --
--- A section is { title, options }. An option is a table with:
+-- A section is { id, title, options }: in Organon's window a page, in Blizzard's a heading. An option is a table with:
 --   kind       "check", "dropdown", "slider" or "toggles" (several switches behind one dropdown)
 --   label, desc, tip
 --   get, set   for "toggles": get(id), set(id, value) and clear()
@@ -45,16 +45,11 @@ local function within(levels) return { id = levels, label = string.format(L["Wit
 function Options.Build()
     local F = ns.Filters
     local sections = {
-        { title = L["Extended Window"], options = {
+        { id = "window", title = L["Extended Window"], options = {
             check("extendedWindow", function() ns.ExtendedWindow.Start() end, {
                 id = "extendedWindow", label = L["Extended Window"], reload = true, preview = "extended",
                 desc = L["Makes the Looking For Group window wider on every tab. The Group Browser shows Groups and Players side by side, with Send Message and Group Invite at the top. Create Listing keeps its categories in view."],
                 tip = L["Every listing still shows only once. The rows, their tooltips and their right-click menu stay as they are."],
-            }),
-            check("filterToggles", function() ns.InlineFilter.Update() end, {
-                id = "filterToggles", label = L["Inline Filter Toggles"], child = true, reload = true, preview = "toggles",
-                desc = L["Shows the filters as toggles above the two lists of the Extended Window:\n* Groups: which roles are still open, and whether the group already has a tank or healer\n* Players: Tank, Healer, Damage, and the Classes to show"],
-                tip = L["The toggles only hide listings from the results. They do not change what the game searches for."],
             }),
             { id = "groupsSide", kind = "dropdown", label = L["Groups List Side"], child = true, reload = true, preview = "extended",
                 items = { { id = "left", label = L["Left"] }, { id = "right", label = L["Right"] } }, default = "left",
@@ -69,7 +64,12 @@ function Options.Build()
                 desc = L["The size of the whole Looking For Group window. Open the window beside the settings to see it change."],
             },
         } },
-        { title = L["Filters"], options = {
+        { id = "filters", title = L["Filters"], options = {
+            check("filterToggles", function() ns.InlineFilter.Update() end, {
+                id = "filterToggles", label = L["Inline Filter Toggles"], child = true, reload = true, preview = "toggles",
+                desc = L["Shows the filters as toggles above the two lists of the Extended Window:\n* Groups: which roles are still open, and whether the group already has a tank or healer\n* Players: Tank, Healer, Damage, and the Classes to show"],
+                tip = L["The toggles only hide listings from the results. They do not change what the game searches for."],
+            }),
             check("inlineFilter", function() ns.InlineFilter.Update() end, {
                 id = "inlineFilter", label = L["Inline Filter Button"], enabled = normalWindow, reload = true, preview = "inline",
                 desc = L["Adds a Filter button beside the Activity dropdown in the standard window. Its menu:\n* Groups: which roles are still open, and whether the group already has a tank or healer\n* Players: Tank, Healer, Damage, and the Classes to show"],
@@ -103,22 +103,22 @@ function Options.Build()
             }),
         } },
     }
-    -- only worth a section while there is an interface to match
-    local skin = ns.Skins.Available()
-    if skin then
-        sections[#sections + 1] = { title = L["Appearance"], options = {
-            { id = "appearance", kind = "dropdown", label = L["Window Appearance"], reload = true, preview = "appearance",
-                items = { { id = "auto", label = L["Automatic"] }, { id = "blizzard", label = "Blizzard" } }, default = "auto",
-                get = function() return ns.db.appearance end,
-                set = function(value) ns.db.appearance = value end,
-                desc = L["How the parts Synodia adds to the Looking For Group window look:\n* Automatic: matches the interface addon you have loaded\n* Blizzard: as Synodia comes"],
-                tip = string.format(L["Automatic is matching %s. A skin that addon puts on Blizzard's own window is switched off there, not here."], skin.addon),
-            },
-        } }
-    end
+    -- greyed out, with the reason, while there is no interface to match
+    local skin = ns.Synthesis.Available()
+    sections[#sections + 1] = { id = "synthesis", title = L["Synthesis"], options = {
+        { id = "appearance", kind = "dropdown", label = L["Window Appearance"], reload = true, preview = "appearance",
+            enabled = function() return skin ~= nil end,
+            items = { { id = "auto", label = L["Automatic"] }, { id = "blizzard", label = "Blizzard" } }, default = "auto",
+            get = function() return ns.db.appearance end,
+            set = function(value) ns.db.appearance = value end,
+            desc = L["How the parts Synodia adds to the Looking For Group window look:\n* Automatic: matches the interface addon you have loaded\n* Blizzard: as Synodia comes"],
+            tip = skin and string.format(L["Automatic is matching %s. A skin that addon puts on Blizzard's own window is switched off there, not here."], skin.addon)
+                or string.format(L["Greyed out because there is nothing to match. It can match %s, while that addon's own Looking For Group skin is on."], ns.Synthesis.Names()),
+        },
+    } }
     -- without Organon, whose Locale page has this choice, Synodia offers it itself
     if not _G.Organon then
-        sections[#sections + 1] = { title = L["Language"], options = {
+        sections[#sections + 1] = { id = "language", title = L["Language"], options = {
             { id = "language", kind = "dropdown", label = L["Language"], reload = true,
                 items = { { id = "auto", label = L["Automatic"] }, { id = "enUS", label = "English" },
                     { id = "ptBR", label = "Português (Brasil)" }, { id = "ptPT", label = "Português (Portugal)" },

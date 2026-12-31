@@ -4,10 +4,12 @@
 --   Theme.layout                    numbers the window lays out by
 --   Theme.CreateFrame(name)         the window frame
 --   Theme.InfoInset(frame, info)    the inset behind the Info Panel
---   Theme.Header(nav)               a section header frame with .text
+--   Theme.Header(nav)               a menu header, a button with .text
 --   Theme.Row(nav, name)            a list row with .text
 --   Theme.SetRowState(row, active)
 --   Theme.Divider(pageArea)         the rule under the page title; Theme.PlaceDivider moves it
+--   Theme.SectionBar(parent, text)  a page's bar in the list; bar:SetOpen(open)
+--   Theme.SectionTitle(parent, text)  a plain white title
 --   Theme.RowPlate(parent)          an option row
 local _, ns = ...
 local L = ns.L
@@ -46,11 +48,14 @@ function Theme.CreateFrame(name)
 end
 
 function Theme.Header(nav)
-    local header = CreateFrame("Frame", nil, nav)
+    local header = CreateFrame("Button", nil, nav)
     header:SetHeight(30)
     header.bg = header:CreateTexture(nil, "ARTWORK")
     header.atlas = ns.Atlas.Apply(header.bg, "nav-header", 0.18, 0.12, 0.05, 0.9)
     if header.atlas then header.bg:SetPoint("TOPLEFT", header, "TOPLEFT", 0, 0) else header.bg:SetAllPoints() end
+    local hover = header:CreateTexture(nil, "HIGHLIGHT")
+    hover:SetAllPoints()
+    ns.Atlas.Apply(hover, "nav-hover", 1, 1, 1, 0.10)
     header.text = header:CreateFontString(nil, "OVERLAY", ns.Fonts.Get("navHeader"))
     header.text:SetPoint("LEFT", header, "LEFT", 20, -1)
     return header
@@ -103,6 +108,33 @@ function Theme.InfoInset(frame, info)
         inset:SetPoint("TOPLEFT", info, "TOPLEFT", -8, 8)
         inset:SetPoint("BOTTOMRIGHT", info, "BOTTOMRIGHT", 8, -8)
     end
+end
+
+-- a page's bar, the one Blizzard's Key Bindings page folds its lists with: the plus and minus are part of its right end
+function Theme.SectionBar(parent, text)
+    local bar = CreateFrame("Button", nil, parent)
+    bar:SetHeight(30)
+    local function piece(name)
+        local texture = bar:CreateTexture(nil, "BACKGROUND")
+        ns.Atlas.Apply(texture, name, 0.08, 0.08, 0.08, 0.9)
+        return texture
+    end
+    local left, right, middle = piece("bar-left"), piece("bar-closed"), piece("bar-middle")
+    left:SetPoint("TOPLEFT")
+    right:SetPoint("TOPRIGHT")
+    middle:SetPoint("TOPLEFT", left, "TOPRIGHT")
+    middle:SetPoint("TOPRIGHT", right, "TOPLEFT")
+    ns.Skin.CreateLabel(bar, "heading", text):SetPoint("LEFT", bar, "LEFT", 21, 2)
+    function bar:SetOpen(open) ns.Atlas.Apply(right, open and "bar-open" or "bar-closed", 0.08, 0.08, 0.08, 0.9) end
+    return bar
+end
+
+-- the white title Blizzard's settings pages put over a group of options
+function Theme.SectionTitle(parent, text)
+    local title = CreateFrame("Frame", nil, parent)
+    title:SetHeight(28)
+    ns.Skin.CreateLabel(title, "section", text):SetPoint("TOPLEFT", 0, 0)
+    return title
 end
 
 -- an option row: bare, lit by a soft white wash under the pointer (Blizzard's list highlight)

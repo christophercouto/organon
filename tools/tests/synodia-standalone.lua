@@ -50,8 +50,8 @@ for key, value in pairs({ extendedWindow = false, inlineFilter = false, gearMenu
     assert(env.OrganonSynodiaDB[key] == value, "default: " .. key)
 end
 assert(made.name == "Organon: Synodia" and made.registered == 1)
-assert(table.concat(made.headers, ",") == "Extended Window,Filters,Language")
-assert(#made.rows == 11, "10 options, the gear menu one as two checkboxes, got " .. #made.rows)
+assert(table.concat(made.headers, ",") == "Extended Window,Filters,Synthesis,Language")
+assert(#made.rows == 12, "11 options, the gear menu one as two checkboxes, got " .. #made.rows)
 local byName = {}
 for _, row in ipairs(made.rows) do
     byName[row.setting.name] = row
@@ -100,11 +100,11 @@ assert(text:find("Groups List Side", 1, true), "/synodia opens the page in Organ
 assert(#added.rows == 0, "and there is no second page in Blizzard's options")
 organon.SettingsWindow.BuildAll()
 local pages = 0
-for _, page in ipairs(organon.SettingsUI.GetPages()) do if page.name == "Synodia" then pages = pages + 1 end end
-assert(pages == 1)
+for _, page in ipairs(organon.SettingsUI.GetPages()) do if page.section == "Synodia" then pages = pages + 1 end end
+assert(pages == 3, "a page for each section, under one header")
 
 -- Organon alone has no page for it
 local _, plain = Helpers.load("Organon")
-for _, page in ipairs(plain.SettingsUI.GetPages()) do assert(page.name ~= "Synodia") end
+for _, page in ipairs(plain.SettingsUI.GetPages()) do assert(page.section ~= "Synodia") end
 
 print("PASS: Synodia alone and beside Organon")

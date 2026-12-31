@@ -18,6 +18,6 @@ ns:RegisterEvent("PLAYER_LOGIN", function()
     ns.GearMenu.Start()
     ns.InlineFilter.Start()
     ns.ExtendedWindow.Start()
-    ns.Skins.Start()
+    ns.Synthesis.Start()
     if ns.BlizzardPage then ns.BlizzardPage.Register() end
 end)

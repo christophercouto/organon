@@ -189,4 +189,4 @@ local function sample(toggle, box, check)
     check:SetColorTexture(0.05, 0.82, 0.62, 1)
 end
 
-ns.Skins.Add({ addon = "EllesmereUI", Ready = ready, Apply = apply, Sample = sample })
+ns.Synthesis.Add({ addon = "EllesmereUI", Ready = ready, Apply = apply, Sample = sample })

@@ -17,7 +17,7 @@ env.InCombatLockdown = function() return false end
 env.GetCurrentKeyBoardFocus = function() return nil end
 env.Mixin = env.Mixin or function(target, ...) for _, m in ipairs({ ... }) do for k, v in pairs(m) do target[k] = v end end return target end
 assert(pcall(ns.Positioning.Start), "Start builds the key frame")
-ns.SettingsWindow.Show("Quality of Life")
+ns.SettingsWindow.Show("Edit Mode")
 local text = table.concat(Helpers.texts(ns.SettingsWindow.GetFrame()), "\n")
 assert(text:find("Edit Mode Nudge", 1, true), "option listed")
 assert(ns.db.convenience.nudgeLayout == "frame", "on the frame by default")
@@ -51,14 +51,29 @@ ns.Positioning.Mirror(other, reference)
 assert(other.cx == 800 and other.cy == 450, "mirrored across the centre line, same height")
 assert(reference.cx == 200 and reference.cy == 450, "the reference stays put")
 local g = frameAt(400, 300)
-local ax, ay = ns.Positioning.PixelOf(g)
-assert(ax == -100 and ay == 0, "400, 300 is -100, 0 pixels from the middle")
-ns.Positioning.PlaceAtPixel(g, 0, nil)
-assert(g.cx == 500 and g.cy == 300, "0 px is the exact middle")
-ns.Positioning.PlaceAtPixel(g, -250, -150)
-assert(g.cx == 250 and g.cy == 150, "-250, -150 px is the middle of the bottom left quarter")
-ns.Positioning.PlaceAtPixel(g, 501, nil)
-assert(g.cx == 1001, "a pixel past the edge is allowed to be typed")
+local ax, ay = ns.Positioning.OffsetOf(g)
+assert(ax == -100 and ay == 0, "400, 300 is -100, 0 units from the middle")
+ns.Positioning.PlaceAtOffset(g, 0, nil)
+assert(g.cx == 500 and g.cy == 300, "0 is the exact middle")
+ns.Positioning.PlaceAtOffset(g, -250, -150)
+assert(g.cx == 250 and g.cy == 150, "-250, -150 is the middle of the bottom left quarter")
+ns.Positioning.PlaceAtOffset(g, 501, nil)
+assert(g.cx == 1001, "a unit past the edge is allowed to be typed")
+-- the numbers are Blizzard's: the UI scale never changes them, a frame's own scale does
+env.UIParent.GetEffectiveScale = function() return 0.7 end
+local scaled = frameAt(500, 100)
+scaled.GetEffectiveScale = function() return 0.7 end
+local sx, sy = ns.Positioning.OffsetOf(scaled)
+assert(sx == 0 and sy == -200, "200 units under the middle reads -200 at UI scale 0.7, not -140")
+ns.Positioning.PlaceAtOffset(scaled, 0, -199)
+assert(math.abs(scaled.cy - 101) < 0.01, "one step is one unit")
+local half = frameAt(500, 200)   -- its own scale 0.5: 250, 100 on the screen
+half.GetEffectiveScale = function() return 0.35 end
+sx, sy = ns.Positioning.OffsetOf(half)
+assert(sx == -250 and sy == -200, "a scaled frame is counted where it is on the screen")
+ns.Positioning.PlaceAtOffset(half, 0, 0)
+assert(half.cx == 1000 and half.cy == 600, "and lands on the middle")
+env.UIParent.GetEffectiveScale = function() return 1 end
 env.UIParent.SetAllPoints = env.UIParent.SetAllPoints or function() end
 ns.LibEditMode.isEditing = true
 ns.db.convenience.nudgeDistance = true
@@ -74,7 +89,7 @@ _G.GetCursorPosition = function() return 700, 450 end
 env.GetCursorPosition = _G.GetCursorPosition
 local seen, format = {}, string.format
 string.format = function(pattern, a, ...)
-    if pattern:find("pixels between") then seen[#seen + 1] = a end
+    if pattern:find("units between") then seen[#seen + 1] = a end
     return format(pattern, a, ...)
 end
 ns.db.convenience.nudgeDistance = true
@@ -146,9 +161,9 @@ strayBox:SetScript("OnDragStop", function() saved = saved + 1 end)
 env.EnumerateFrames = function(after) if not after then return strayBox end end
 ns.Positioning.HookFrames(true)
 env.EnumerateFrames = nil
-ns.Positioning.PlaceAtPixel(theirs, 0, nil)
+ns.Positioning.PlaceAtOffset(theirs, 0, nil)
 assert(moved == box and theirs.cx == 500, "their library moves the frame, so it is saved")
-ns.Positioning.PlaceAtPixel(stray, 0, nil)
+ns.Positioning.PlaceAtOffset(stray, 0, nil)
 assert(stray.cx == 500 and saved == 1, "a stray frame is saved by its owner")
 
 -- selecting one shows the controls, in both layouts
@@ -240,7 +255,7 @@ stray.IsShown = shownBefore
 stray.GetLeft = function() return hidden end
 stray.GetCenter = function() return hidden, hidden end
 tick(0.1)
-assert(ns.Positioning.PixelOf(stray) == nil, "no position for a frame that cannot be measured")
+assert(ns.Positioning.OffsetOf(stray) == nil, "no position for a frame that cannot be measured")
 stray.GetLeft, stray.GetCenter = leftBefore, centerBefore
 assert(controls:IsShown(), "the controls stay")
 box:ShowHighlighted() tick(0.2)

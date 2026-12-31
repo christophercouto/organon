@@ -24,8 +24,8 @@ Modules\SearchGuard.lua
 Modules\GearMenu.lua
 Modules\InlineFilter.lua
 Modules\ExtendedWindow.lua
-Skins\Skins.lua
-Skins\EllesmereUI.lua
+Synthesis\Synthesis.lua
+Synthesis\EllesmereUI.lua
 Settings\Options.lua
 Settings\Previews.lua
 Settings\OrganonPage.lua

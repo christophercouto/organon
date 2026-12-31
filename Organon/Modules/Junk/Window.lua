@@ -154,17 +154,11 @@ end
 
 -- The window -------------------------------------------------------------------------------------
 -- Its place lives in Edit Mode (LibEditMode, embedded unmodified under Libs/): one spot per Edit Mode layout.
--- The default spot is 480, -320 as the Edit Mode Nudge boxes read it: screen pixels from the middle of the screen.
+-- The default spot, in Blizzard's own units from the middle of the screen.
 local DEFAULT = { point = "CENTER", x = 480, y = -320 }
 local layoutName
 
-local function fitDefault()
-    local scale = UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()
-    if type(scale) == "number" and scale > 0 then DEFAULT.x, DEFAULT.y = 480 / scale, -320 / scale end
-end
-
 local function applyPosition()
-    fitDefault()
     frame:ClearAllPoints()
     local pos = layoutName and settings().layouts[layoutName]
     pos = pos or DEFAULT

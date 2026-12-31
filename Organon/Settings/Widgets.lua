@@ -9,7 +9,8 @@ ns.Widgets = Widgets
 -- A scrolling area with Blizzard's MinimalScrollBar (the thin one). Returns the
 -- scroll frame and its child. Build a page into the child with normal anchors; the child grows to fit
 -- whatever hangs below its bottom edge and the bar shows only when there is something to scroll.
--- Call child:Remeasure() after adding widgets later (it also runs on show and just after creation).
+-- Call child:Remeasure() after adding widgets later (it also runs on show and just after creation), or tell the child
+-- its height with child:Fit(height).
 function Widgets.Scroll(parent)
     local scroll = CreateFrame("ScrollFrame", nil, parent)
     scroll:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
@@ -37,8 +38,14 @@ function Widgets.Scroll(parent)
         end)
     end
 
-    local viewHeight = 0
+    local viewHeight, fit = 0, nil
+    function child:Fit(height)
+        fit = height
+        self:SetHeight(math.max(viewHeight, height, 1))
+        scroll:UpdateScrollChildRect()
+    end
     function child:Remeasure()
+        if fit then return self:Fit(fit) end
         local top = self:GetTop()
         if not top then return end
         local lowest
@@ -100,7 +107,7 @@ function Widgets.Checkbox(parent, get, set, enabled)
         local checked = self:GetChecked() and true or false
         ns.Sounds.Play("click")
         set(checked)
-        if parent.stack then parent.stack:Refresh() end    -- other rows may depend on this one
+        ns.SettingsWindow.Refresh()        -- other rows may depend on this one
     end)
     function check:Refresh()
         self:SetChecked(get() and true or false)
@@ -272,19 +279,15 @@ local function watch(target, info, row)
     end)
 end
 
--- The search index: every option row adds its words as its page is built (Window.BuildAll builds them all) ---
+-- The search index: every option row adds its words as its page is built (Window.BuildAll builds them all)
 Widgets.index = {}
-function Widgets.IndexForget(page)
-    for i = #Widgets.index, 1, -1 do
-        if Widgets.index[i].page == page then table.remove(Widgets.index, i) end
-    end
-end
 
--- A section's Reset puts back what rows can name as their default: an On/Off row says "Off" or "On" in its info,
--- a dropdown names the choice, and any row may give defaultValue itself.
+-- The Defaults button puts back what rows can name as their default: an On/Off row says "Off" or "On" in its info,
+-- a slider gives the number, a dropdown names the choice, and any row may give defaultValue itself.
 local function defaultOf(info, items)
     if not info then return nil end
     if info.defaultValue ~= nil then return info.defaultValue end
+    if type(info.default) == "number" then return info.default end
     if info.default == L["Off"] then return false end
     if info.default == L["On"] then return true end
     if items and info.default then
@@ -295,7 +298,7 @@ local function defaultOf(info, items)
     return nil
 end
 
-local function resetSection(rows)
+function Widgets.ResetRows(rows)
     for _, row in ipairs(rows) do
         local want = row.default
         if want ~= nil then
@@ -306,26 +309,24 @@ local function resetSection(rows)
     end
 end
 
-Widgets.ResetRows = resetSection
-
 if _G.StaticPopupDialogs then
-    StaticPopupDialogs["ORGANON_RESET_SECTION"] = {
-        text = L["Reset the %s options to their defaults?"],
-        button1 = L["Reset"],
+    StaticPopupDialogs["ORGANON_RESET_PAGE"] = {
+        text = L["Reset every option under %s to its default? Nothing you added yourself is removed."],
+        button1 = L["Defaults"],
         button2 = CANCEL or "Cancel",
-        OnAccept = function(_, data)
-            if not data then return end
-            resetSection(data.rows)
-            if ns.SettingsWindow and ns.SettingsWindow.Rebuild then ns.SettingsWindow.Rebuild(data.page) end
+        OnAccept = function(_, rows)
+            if not rows then return end
+            Widgets.ResetRows(rows)
+            ns.SettingsWindow.Refresh()
         end,
         timeout = 0, whileDead = 1, hideOnEscape = 1,
     }
 end
 
 -- Stack ------------------------------------------------------------------------------
--- Lays a page out top to bottom, in titled sections. Every option row can carry info (see Window.lua) for the Info Panel.
+-- Lays a page out top to bottom. Every option row can carry info (see Window.lua) for the Info Panel.
 --   local stack = ns.Widgets.Stack(content, { x = 8, y = -8 })
---   stack:Section(L["Look"])
+--   stack:Section(L["Look"])                   a title, for a page with more than one group of options
 --   stack:Checkbox(L["Name"], get, set, enabled, info)
 --   stack:Dropdown(L["Name"], items, get, set, enabled, info)
 --   stack:ToggleDropdown(L["Name"], items, get, set, clear, enabled, info)
@@ -333,7 +334,6 @@ end
 --   stack:Row(L["Name"], value, info)           read-only value
 --   stack:Tabs(items, get, set, info)
 --   stack:Paragraph(L["..."])                   wrapped text
--- The window closes the last open section when the page is built.
 function Widgets.Stack(parent, options)
     local stack = {
         parent = parent,
@@ -345,94 +345,29 @@ function Widgets.Stack(parent, options)
         textWidth = 520,
         empty = true,
         controls = {},
+        rows = {},              -- what the Defaults button puts back
     }
     parent.stack = stack
 
-    -- A titled section, with its fold arrow and Reset.
     function stack:Section(text)
-        self:EndSection()
-        if not self.empty then self.y = self.y - 18 end
-        local header = CreateFrame("Frame", nil, self.parent)
-        header:SetHeight(28)
-        local label = ns.Skin.CreateLabel(header, "section", text)
-        label:SetPoint("TOPLEFT", 0, 0)
-        header:SetPoint("TOPLEFT", self.parent, "TOPLEFT", self.x, self.y)
-        header:SetPoint("TOPRIGHT", self.parent, "TOPRIGHT", -self.right, self.y)
-        self.y = self.y - header:GetHeight() - self.spacing
+        if not self.empty then self.y = self.y - 14 end
+        local title = ns.Theme.SectionTitle(self.parent, text)
+        title:SetPoint("TOPLEFT", self.parent, "TOPLEFT", self.x, self.y)
+        title:SetPoint("TOPRIGHT", self.parent, "TOPRIGHT", -self.right, self.y)
+        self.y = self.y - 28 - self.spacing
         self.empty = false
-        self.sectionName, self.sectionRows = text, {}
-        self:Fold(header, text)
-        self:ResetButton(header, text)
+        self.sectionName = text
     end
 
-    -- A section folds shut when its title is clicked: only the title stays. The page is built again with the section's
-    -- rows made on a hidden frame, so nothing below them moves and nothing is drawn. The choice is saved per page.
-    function stack:Fold(header, text)
-        local page = ns.SettingsWindow and ns.SettingsWindow.Selected and ns.SettingsWindow.Selected()
-        if not (page and ns.db) then return end
-        ns.db.collapsed = type(ns.db.collapsed) == "table" and ns.db.collapsed or {}
-        local key = page .. "/" .. text
-        local shut = ns.db.collapsed[key] == true
-        local button = CreateFrame("Button", nil, header)
-        button:SetAllPoints(header)
-        button:SetFrameLevel(header:GetFrameLevel() + 3)
-        local arrow = button:CreateTexture(nil, "OVERLAY")
-        arrow:SetSize(16, 16)
-        arrow:SetPoint("RIGHT", button, "RIGHT", -4, 2)
-        local atlas = shut and "ui-questtrackerbutton-secondary-expand" or "ui-questtrackerbutton-secondary-collapse"
-        if C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas) then
-            arrow:SetAtlas(atlas)
-        else
-            local glyph = button:CreateFontString(nil, "OVERLAY", ns.Fonts.Get("heading"))
-            glyph:SetPoint("RIGHT", button, "RIGHT", -6, 2)
-            glyph:SetText(shut and "+" or "-")
-            arrow:Hide()
-        end
-        button:SetScript("OnClick", function()
-            ns.db.collapsed[key] = not shut or nil
-            ns.SettingsWindow.Rebuild(page)
-        end)
-        if shut then
-            self.openParent, self.openY = self.parent, self.y
-            local hidden = CreateFrame("Frame", nil, self.parent)
-            hidden:SetAllPoints(self.parent)
-            hidden:Hide()
-            self.parent = hidden
-        end
+    -- how tall the page is; stack.last is a frame at its end that grows and shrinks (it calls parent:Remeasure())
+    function stack:Height()
+        return -self.y + (self.last and self.last:GetHeight() or 0)
     end
 
-    function stack:ResetButton(header, text)
-        local page = ns.SettingsWindow and ns.SettingsWindow.Selected and ns.SettingsWindow.Selected()
-        if not (page and _G.StaticPopup_Show) then return end
-        local rows = self.sectionRows
-        local button = Widgets.Button(header, L["Reset"], 54, 18)
-        button:SetPoint("RIGHT", header, "RIGHT", -30, 2)
-        button:SetFrameLevel(header:GetFrameLevel() + 6)
-        button:Hide()
-        button:SetScript("OnClick", function()
-            StaticPopup_Show("ORGANON_RESET_SECTION", text, nil, { rows = rows, page = page })
-        end)
-        self.resetButton = button
-    end
-
-    -- remembers a row for the section's Reset
+    -- remembers a row for the page's Defaults button
     function stack:Track(get, set, info, items)
-        if not self.sectionRows then return end
         local want = defaultOf(info, items)
-        if want ~= nil then
-            self.sectionRows[#self.sectionRows + 1] = { get = get, set = set, default = want }
-        end
-    end
-
-    function stack:EndSection()
-        if self.resetButton then
-            if #self.sectionRows > 0 then self.resetButton:Show() end
-            self.resetButton, self.sectionRows = nil, nil
-        end
-        if self.openParent then
-            self.parent, self.y = self.openParent, self.openY
-            self.openParent, self.openY = nil, nil
-        end
+        if want ~= nil then self.rows[#self.rows + 1] = { get = get, set = set, default = want } end
     end
 
     -- an option whose info says reload = true asks the player to reload once it is changed (the bar under the window)
@@ -447,15 +382,14 @@ function Widgets.Stack(parent, options)
     -- The start of an option row: the row frame (it lights up under the pointer), the label on the left. Returns
     -- the label, the row frame and the info with the row's title.
     local function beginRow(self, text, info)
-        if info and ns.SettingsWindow and ns.SettingsWindow.Selected then
-            Widgets.index[#Widgets.index + 1] = {
-                page = ns.SettingsWindow.Selected(), section = self.sectionName, title = text, desc = info.desc,
-            }
-        end
         local plate = ns.Theme.RowPlate(self.parent)
         plate:SetPoint("TOPLEFT", self.parent, "TOPLEFT", self.x, self.y)
         plate:SetPoint("TOPRIGHT", self.parent, "TOPRIGHT", -self.right, self.y)
         plate:SetHeight(self.rowHeight - 2)
+        if info then
+            Widgets.index[#Widgets.index + 1] = { page = ns.SettingsWindow.Selected(), section = self.sectionName,
+                title = text, desc = info.desc, at = -self.y, plate = plate }
+        end
         local label = ns.Skin.CreateLabel(self.parent, "heading", text)
         label:SetPoint("LEFT", plate, "LEFT", 12, 0)
         label:SetWidth(self.controlX - 24)
@@ -561,6 +495,7 @@ function Widgets.Stack(parent, options)
     function stack:Slider(text, min, max, step, get, set, format, enabled, info)
         local label, plate, row = beginRow(self, text, info)
         local slider = Widgets.Slider(self.parent, min, max, step, get, reloadAfter(set, info), format, enabled)
+        self:Track(get, reloadAfter(set, info), info)
         place(self, slider, plate, row, label, enabled)
         endRow(self)
         return slider

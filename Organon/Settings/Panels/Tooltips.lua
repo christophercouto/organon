@@ -173,4 +173,4 @@ end
 ns.SettingsUI.AddPage(L["Tooltips"], function(content)
     local stack = ns.Widgets.Stack(content, { x = 8, y = -8 })
     buildContent(stack)
-end, L["Interface"], L["Extra lines and stat colors on item tooltips."])
+end)

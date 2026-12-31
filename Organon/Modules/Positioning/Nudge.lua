@@ -1,6 +1,6 @@
 -- Organon: Edit Mode positioning controls, for the frame selected in Edit Mode:
---   X and Y boxes in pixels from the middle of the screen (0, 0 is the exact centre; right and up are positive), and Undo
---   the arrow keys and the mouse wheel move the frame 1 px (Shift: arrows 10 px, wheel sideways)
+--   X and Y boxes in units from the middle of the screen (0, 0 is the exact centre; right and up are positive), and Undo
+--   the arrow keys and the mouse wheel move the frame 1 unit (Shift: arrows 10, wheel sideways)
 --   options: slide to an edge, centre, Mirror, gaps to the frames around it, lines when it is aligned with something
 -- They sit on or beside the frame, or in a movable window (db.convenience.nudgeLayout).
 -- It works on every frame that uses Edit Mode, whoever made it. A frame counts when it has a selection box made from
@@ -8,20 +8,20 @@
 --   blizzard  a system registered with Edit Mode: its anchor offset is shifted, then Edit Mode is told
 --   library   a frame in the frameSelections of an Edit Mode library: the library moves it
 --   other     a box found on screen with no library to ask: shifted, then its own drag-stop handler saves it
--- Organon's own frames always have the controls; the rest need Quality of Life > Convenience > Edit Mode Nudge.
+-- Organon's own frames always have the controls; the rest need Edit Mode > Edit Mode Nudge.
 local _, ns = ...
 local L = ns.L
 
 local Positioning = {}
 ns.Positioning = Positioning
 
--- Quality of Life > Convenience > Edit Mode Nudge: Blizzard's frames and other addons' (off until turned on)
+-- Edit Mode > Edit Mode Nudge: Blizzard's frames and other addons' (off until turned on)
 function Positioning.OthersEnabled()
     local c = ns.db and ns.db.convenience
     return c ~= nil and c.editModeNudge == true
 end
 
--- the extras, each its own switch under Quality of Life > Convenience (true only if exactly true)
+-- the extras, each its own switch on the Edit Mode page (true only if exactly true)
 function Positioning.Option(name)
     local c = ns.db and ns.db.convenience
     return c ~= nil and c[name] == true
@@ -87,9 +87,12 @@ local function secret(...)
 end
 
 -- Screen maths --------------------------------------------------------------------------------
-local function screenSize()
-    local scale = UIParent:GetEffectiveScale()
-    return UIParent:GetWidth() * scale, UIParent:GetHeight() * scale
+-- Everything is counted in UIParent's units, as Blizzard's Edit Mode saves positions, so the numbers agree with it.
+local function screenSize() return UIParent:GetWidth(), UIParent:GetHeight() end
+local function scaleOf(region)
+    local scale = region:GetEffectiveScale()
+    if secret(scale) then return end
+    return scale / UIParent:GetEffectiveScale()
 end
 
 -- What you see of a frame. The box of a Blizzard system is fitted to its art, which can be smaller or larger than the
@@ -103,17 +106,18 @@ local function artOf(frame)
     return frame
 end
 
--- the centre of a frame in screen pixels
+-- the centre of a frame on the screen
 local function centreOf(frame)
     local art = artOf(frame)
-    local scale = art:GetEffectiveScale()
+    local scale = scaleOf(art)
+    if not scale then return end
     local cx, cy
     if art == frame then
         cx, cy = frame:GetCenter()
-        if secret(cx, cy, scale) or not cx then return end
+        if secret(cx, cy) or not cx then return end
     else
         local l, r, b, t = art:GetLeft(), art:GetRight(), art:GetBottom(), art:GetTop()
-        if secret(l, r, b, t, scale) or not (l and r and b and t) then return end
+        if secret(l, r, b, t) or not (l and r and b and t) then return end
         cx, cy = (l + r) / 2, (b + t) / 2
     end
     return cx * scale, cy * scale
@@ -136,11 +140,12 @@ function Positioning.MoveBy(frame, dx, dy)
     end
 end
 
--- put a frame's centre at a screen position (pixels)
+-- put a frame's centre at a place on the screen
 local function moveCentreTo(frame, sx, sy)
     local cx, cy = centreOf(frame)
     if not cx then return end
-    local scale = frame:GetEffectiveScale()
+    local scale = scaleOf(frame)
+    if not scale then return end
     Positioning.MoveBy(frame, round((sx - cx) / scale, 1), round((sy - cy) / scale, 1))
 end
 
@@ -152,16 +157,16 @@ function Positioning.PlaceAt(frame, px, py)
     moveCentreTo(frame, px and (w / 2 + px / 100 * w / 2) or cx, py and (h / 2 + py / 100 * h / 2) or cy)
 end
 
--- a frame's centre in screen pixels from the middle of the screen (right and up are positive)
-function Positioning.PixelOf(frame)
+-- a frame's centre in units from the middle of the screen (right and up are positive)
+function Positioning.OffsetOf(frame)
     local cx, cy = centreOf(frame)
     if not cx then return end
     local w, h = screenSize()
     return round(cx - w / 2, 0), round(cy - h / 2, 0)
 end
 
--- put a frame's centre at x, y pixels from the middle of the screen (nil keeps that axis)
-function Positioning.PlaceAtPixel(frame, x, y)
+-- put a frame's centre at x, y units from the middle of the screen (nil keeps that axis)
+function Positioning.PlaceAtOffset(frame, x, y)
     local cx, cy = centreOf(frame)
     if not cx then return end
     local w, h = screenSize()
@@ -192,7 +197,7 @@ local function remember(frame, x, y)
 end
 
 local function rest(frame)
-    local x, y = Positioning.PixelOf(frame)
+    local x, y = Positioning.OffsetOf(frame)
     track.x, track.y, track.restX, track.restY, track.moving = x, y, x, y, false
 end
 
@@ -201,7 +206,7 @@ function Positioning.Undo(frame)
     local places = history[frame]
     local place = places and table.remove(places)
     if not place then return end
-    Positioning.PlaceAtPixel(frame, place[1], place[2])
+    Positioning.PlaceAtOffset(frame, place[1], place[2])
     if frame == current then rest(frame) track.at = now() end
 end
 
@@ -210,7 +215,7 @@ local function picked(frame)
     if not picking or not frame or frame == picking then return end
     local mover = picking   -- the frame that was being edited moves to mirror the one just clicked
     picking = nil
-    remember(mover, Positioning.PixelOf(mover))
+    remember(mover, Positioning.OffsetOf(mover))
     Positioning.Mirror(mover, frame)
     ns:Print(L["Frame moved to the other side of the screen."])
 end
@@ -229,7 +234,7 @@ local function editing()
     return false
 end
 
--- Distance badges: one small number on each edge of the selected frame, the free space in pixels to the next
+-- Distance badges: one small number on each edge of the selected frame, the free space in units to the next
 -- frame (or the screen edge) on that side, with a tooltip naming both. Measured between what you see of the frames,
 -- not the boxes a library draws around them. They show while the frame moves and fade out after it.
 local zones   -- the badge layer, built on first use
@@ -448,15 +453,14 @@ local function hovered(selected)
 end
 
 -- Lines where the frame is aligned: its edges with other frames' edges, its centre with their centres and the middle of
--- the screen. The nearest match on each axis; faint within 3 px, full when exact. Nothing snaps to them.
+-- the screen. The nearest match on each axis; faint within 3 units, full when exact. Nothing snaps to them.
 local NEAR = 3
 function Positioning.Aligned(selected)
     local l, r, b, t = boundsOf(selected)
     if not l then return end
-    local u = UIParent:GetEffectiveScale()
     local best = {}
     local function try(axis, value, target)
-        local off = math.abs(value - target) * u
+        local off = math.abs(value - target)
         if off <= NEAR and (not best[axis] or off < best[axis].off) then best[axis] = { at = target, off = off } end
     end
     local function compare(axis, low, high, otherLow, otherHigh)
@@ -489,17 +493,16 @@ local function drawZones(selected, alpha, dragging)
         if y then zones:Rule(false, y.at, alpha * (y.off < 0.75 and 1 or 0.3)) end
     end
     if Positioning.Option("nudgeDistance") then
-        local u = UIParent:GetEffectiveScale()
         local me = nameOf(selected)
         if alpha > 0 then
             local m = limitsOf(selected)
             -- centred on the outline; outward from there only when a tiny frame would stack two of them
             local function badge(size, x, y, dx, dy, other, edge)
-                local pixels = math.max(round(size * u, 0), 0)
+                local units = math.max(round(size, 0), 0)
                 local to = other and nameOf(other) or edge
                 local spots = { { x, y }, { x + dx, y + dy }, { cx, t + 36 }, { cx, b - 36 },   -- the rest: tiny frame in a corner
                                 { l - 60, cy }, { r + 60, cy }, { cx, t + 60 }, { cx, b - 60 } }
-                zones:Label(tostring(pixels), x, y, string.format(L["%d pixels between %s and %s."], pixels, me, to), false, spots, alpha)
+                zones:Label(tostring(units), x, y, string.format(L["%d units between %s and %s."], units, me, to), false, spots, alpha)
             end
             badge(m.up - t, cx, t, 0, 24, m.upOf, L["the top edge of the screen"])
             badge(b - m.down, cx, b, 0, -24, m.downOf, L["the bottom edge of the screen"])
@@ -516,9 +519,9 @@ local function drawZones(selected, alpha, dragging)
             if ob >= t - 0.5 then updown = ob - t elseif ot <= b + 0.5 then updown = b - ot end
             local row = 0
             local function beside(size, axis)
-                local pixels = math.max(round(size * u, 0), 0)
-                local text = (across and updown) and (axis .. " " .. pixels) or tostring(pixels)
-                zones:Label(text, 14, 14 + row * 22, string.format(L["%d pixels between %s and %s."], pixels, me, nameOf(other)), true)
+                local units = math.max(round(size, 0), 0)
+                local text = (across and updown) and (axis .. " " .. units) or tostring(units)
+                zones:Label(text, 14, 14 + row * 22, string.format(L["%d units between %s and %s."], units, me, nameOf(other)), true)
                 row = row + 1
             end
             if updown then beside(updown, L["Y"]) end
@@ -527,7 +530,7 @@ local function drawZones(selected, alpha, dragging)
     end
     -- on the frame, the controls make way for the position while it is dragged
     if dragging then
-        local x, y = Positioning.PixelOf(selected)
+        local x, y = Positioning.OffsetOf(selected)
         local inside = (t - b) >= 100 and { cx, cy - 26 } or { cx, b - 28 }
         zones:Label(x .. ", " .. y, cx, cy, nil, false, { inside, { cx, b - 28 }, { cx, t + 28 }, { cx, t + 52 } })
     end
@@ -576,12 +579,12 @@ local function undim()
     end
 end
 
--- move the frame being edited, in pixels
+-- move the frame being edited, in units
 local function nudge(dx, dy)
     if not (bar and bar:IsShown() and current and editing()) or InCombatLockdown() then return false end
-    local x, y = Positioning.PixelOf(current)
+    local x, y = Positioning.OffsetOf(current)
     if not x then return false end
-    Positioning.PlaceAtPixel(current, x + dx, y + dy)
+    Positioning.PlaceAtOffset(current, x + dx, y + dy)
     return true
 end
 
@@ -682,7 +685,7 @@ local function build()
         local function apply()
             local value = tonumber(box:GetText())
             if value and box.frame then   -- the frame the number was typed for, even if another is selected by now
-                Positioning.PlaceAtPixel(box.frame, not vertical and value or nil, vertical and value or nil)
+                Positioning.PlaceAtOffset(box.frame, not vertical and value or nil, vertical and value or nil)
             end
         end
         box:SetScript("OnEditFocusGained", function(self) self.frame = current self:HighlightText() end)
@@ -695,9 +698,9 @@ local function build()
         end)
         box:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-            GameTooltip:SetText(L["Pixels from the center of the screen"], 1, 1, 1)
-            GameTooltip:AddLine(L["Arrow keys move the frame 1 px, Shift 10 px. Hold to keep moving."], nil, nil, nil, true)
-            GameTooltip:AddLine(L["The mouse wheel over the frame moves it 1 px up or down, with Shift left or right."], nil, nil, nil, true)
+            GameTooltip:SetText(L["Units from the center of the screen"], 1, 1, 1)
+            GameTooltip:AddLine(L["Arrow keys move the frame 1 unit, Shift 10 units. Hold to keep moving."], nil, nil, nil, true)
+            GameTooltip:AddLine(L["The mouse wheel over the frame moves it 1 unit up or down, with Shift left or right."], nil, nil, nil, true)
             GameTooltip:Show()
         end)
         box:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -721,8 +724,8 @@ local function build()
     local NAMES = { left = L["Left"], right = L["Right"], up = L["Up"], down = L["Down"] }
     local STEP = { left = { -1, 0 }, right = { 1, 0 }, up = { 0, 1 }, down = { 0, -1 } }
     for direction, step in pairs(STEP) do
-        -- 1 px (window only): held, it keeps moving like the arrow keys do
-        local arrow = iconButton(frame, NAMES[direction], L["Moves the frame 1 px, Shift 10 px. Hold to keep moving."])
+        -- 1 unit (window only): held, it keeps moving like the arrow keys do
+        local arrow = iconButton(frame, NAMES[direction], L["Moves the frame 1 unit, Shift 10 units. Hold to keep moving."])
         arrow:Arrow(direction, 0, 0, 16)
         local function go()
             local size = IsShiftKeyDown() and 10 or 1
@@ -860,7 +863,7 @@ local function build()
             local box = current and selectionOf(current)
             if not current or not editing() or not (box and box.isSelected) then self:Hide() return end
             self.elapsed = 0
-            local x, y = Positioning.PixelOf(current)
+            local x, y = Positioning.OffsetOf(current)
             if not x then self:Hide() return end
             local held = IsMouseButtonDown and IsMouseButtonDown("LeftButton")
             if x ~= track.x or y ~= track.y then

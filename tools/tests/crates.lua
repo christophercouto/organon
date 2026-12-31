@@ -81,7 +81,7 @@ env.Auctionator.API.v1.GetAuctionAgeByItemID = function() return 2 end
 db.waylaidCrates = true
 local function crate(shift) return draw(function(t) C.Decorate(t, "Waylaid Crate: Apprentice Ore", shift, 248683) end) end
 local out = crate(false)
-assert(#out == 2 and out[1] == "Merchant's Favor|5 |T135725:12:12:0:0:64:64:5:59:5:59|t|TInterface\\MoneyFrame\\UI-CopperIcon:12:2:0:0:16:16:15:16:0:16|t", "the Favor it pays, without Shift")
+assert(#out == 2 and out[1] == "Merchant's Favor|5 |T135725:10:10:0:0:64:64:5:59:5:59|t|TInterface\\MoneyFrame\\UI-CopperIcon:12:2:0:0:16:16:15:16:0:16|t", "the Favor it pays, without Shift")
 assert(out[2]:find("^20 x Tin Ore|%d") , "the cheapest item and its price on one line")
 db.countItems, db.priceAge = true, true
 out = crate(false)
@@ -103,6 +103,8 @@ env.Auctionator = nil
 assert(crate(false)[1]:find("^Merchant's Favor|5"), "the Favor needs no Auctionator")
 env.Auctionator = auctionator
 assert(C.Money(12345):find("^1 |T.- 23 |T.- 45 |T"), "a space between a number and its coin")
+assert(C.Money(40005):find("^4 |T.- 00 |T.- 05 |T") and C.Money(7):find("^7 |T"), "digits as Auctionator pads them")
+assert(C.Money(5):find("CopperIcon:12:12:0:0|t", 1, true), "coins at Auctionator's size")
 print("PASS: crate options")
 
 -- Show Item Marks, and which items follow Shift, through the tooltip itself

@@ -87,7 +87,8 @@ do
     local e, n, organon = Helpers.load("OrganonSynodia", { with = "Organon" })
     Helpers.fire(e, "ADDON_LOADED", "Organon")
     Helpers.fire(e, "ADDON_LOADED", "OrganonSynodia")
-    organon.SettingsWindow.Show("Synodia")
+    organon.SettingsWindow.Show("Filters")
+    organon.SettingsWindow.BuildAll()
     local text = table.concat(Helpers.texts(organon.SettingsWindow.GetFrame()), "\n")
     for _, want in ipairs({ "Extended Window", "Inline Filter Toggles", "Groups List Side", "Window Scale", "Filters",
         "Inline Filter Button", "Gear Menu Filters", "Player Level Range", "Reset Filters On Login",

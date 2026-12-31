@@ -18,7 +18,7 @@ local function session(options)
     }
     Helpers.fire(env, "ADDON_LOADED", "OrganonSynodia")
     if options.appearance then ns.db.appearance = options.appearance end
-    ns.Skins.Start()
+    ns.Synthesis.Start()
     local row
     for _, section in ipairs(ns.Options.Build()) do
         for _, option in ipairs(section.options) do if option.id == "appearance" then row = option end end
@@ -27,13 +27,13 @@ local function session(options)
 end
 
 local env, ns, game, row = session({ missing = "EllesmereUI" })
-assert(not game.apply and not row, "nothing to match: no skin and no setting")
+assert(not game.apply and not row.enabled() and row.tip:find("EllesmereUI", 1, true), "nothing to match: greyed out, with the reason")
 env, ns, game, row = session({ style = "off" })
-assert(not game.apply and not row, "its own Looking For Group skin is off")
+assert(not game.apply and not row.enabled(), "its own Looking For Group skin is off")
 env, ns, game, row = session({ appearance = "blizzard" })
-assert(not game.apply and row, "Blizzard picked")
+assert(not game.apply and row.enabled(), "Blizzard picked")
 env, ns, game, row = session({})
-assert(ns.db.appearance == "auto" and game.apply and row, "Automatic by default")
+assert(ns.db.appearance == "auto" and game.apply and row.enabled(), "Automatic by default")
 -- Blizzard's window and what Synodia adds to it
 local function frame() return Helpers.newFrame() end
 local function texture()

@@ -55,10 +55,11 @@ Modules\Junk\Window.lua
 Modules\Junk\Incinerator.lua
 Modules\Junk\Lists.lua
 Modules\Junk\Vendor.lua
-Skins\Skins.lua
-Skins\EllesmereUI.lua
-Skins\FlareUI.lua
+Synthesis\Synthesis.lua
+Synthesis\EllesmereUI.lua
+Synthesis\FlareUI.lua
 Settings\Panels\Junk.lua
-Settings\Panels\Convenience.lua
+Settings\Panels\ActionBars.lua
+Settings\Panels\EditMode.lua
 Settings\Panels\Tooltips.lua
 Core\Boot.lua

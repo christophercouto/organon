@@ -6,7 +6,7 @@ do
     Helpers.fire(env, "ADDON_LOADED", "Organon")
     ns.SettingsWindow.Show()
     assert(ns.SettingsWindow.IsShown(), "the window opens")
-    assert(ns.SettingsWindow.Selected() == "Bags & Looting", "the window opens on the first feature page")
+    assert(ns.SettingsWindow.Selected() == "Make Room Overlay", "the window opens on the first feature page")
     ns.SettingsWindow.Select("About")
     local texts = table.concat(Helpers.texts(ns.SettingsWindow.GetFrame()), "\n")
     assert(texts:find("MIT License", 1, true), "About shows the license")

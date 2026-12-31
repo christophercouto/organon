@@ -1,4 +1,4 @@
--- Organon: the three item lists, one place to read and change them (the Lists section of the Bags & Looting page).
+-- Organon: the three item lists, one place to read and change them (the Item Lists page).
 --   auto    Marked for Destroy: the overlay's Incinerate button destroys them, one stack per click
 --   junk    Marked for Vendor: always listed in the Make Room Overlay, and what auto-vendor sells
 --   keep    Marked for Keepsake: never listed, never destroyed (a middle click in the overlay adds to it too)

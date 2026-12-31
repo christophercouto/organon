@@ -11,6 +11,10 @@ local MAP = {
     ["nav-header"]       = { "Options_CategoryHeader_1" },   -- the brown category header
     ["settings-inner"]   = { "Options_InnerFrame" },
     ["settings-divider"] = { "Options_HorizontalDivider" },
+    ["bar-left"]         = { "Options_ListExpand_Left" },
+    ["bar-middle"]       = { "_Options_ListExpand_Middle" },
+    ["bar-closed"]       = { "Options_ListExpand_Right" },
+    ["bar-open"]         = { "Options_ListExpand_Right_Expanded" },
 }
 
 local PLACEHOLDER_TEXTURE = "Interface\\Buttons\\WHITE8X8"

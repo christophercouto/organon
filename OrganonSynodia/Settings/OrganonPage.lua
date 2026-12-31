@@ -1,4 +1,4 @@
--- Synodia: with Organon installed, the options are the Synodia page of Organon's settings window.
+-- Synodia: with Organon installed, the options are pages under a Synodia header in Organon's settings window.
 local _, ns = ...
 local organon = ns.organon
 if not organon then return end
@@ -25,19 +25,26 @@ local function addOption(stack, option)
         stack:Dropdown(option.label, option.items, option.get, option.set, enabled, info)
     elseif option.kind == "slider" then
         stack:Slider(option.label, option.min, option.max, option.step, option.get, option.set, option.format, enabled, info)
-        stack:Track(option.get, option.set, info)      -- the section's Reset does not cover sliders by itself...
     elseif option.kind == "toggles" then
         stack:ToggleDropdown(option.label, option.items, option.get, option.set, option.clear, enabled, info)
-        stack:Track(option.any, option.clear, info)    -- ...nor these
+        stack:Track(option.any, option.clear, info)    -- the Defaults button does not cover these by itself
     end
 end
 
-organon.SettingsUI.AddPage(L["Synodia"], function(content)
-    local stack = organon.Widgets.Stack(content, { x = 8, y = -8 })
-    for _, section in ipairs(ns.Options.Build()) do
-        stack:Section(section.title)
-        for _, option in ipairs(section.options) do addOption(stack, option) end
-    end
-end, organon.L["Interface"], L["Looking For Group: filters and more room for Blizzard's own window."])
+organon.SettingsUI.Describe(L["Synodia"], L["Looking For Group: filters and more room for Blizzard's own window."])
+-- one page for each section of Options.lua
+local function addPage(id, name)
+    organon.SettingsUI.AddPage(name, function(content)
+        local stack = organon.Widgets.Stack(content, { x = 8, y = -8 })
+        for _, section in ipairs(ns.Options.Build()) do
+            if section.id == id then
+                for _, option in ipairs(section.options) do addOption(stack, option) end
+            end
+        end
+    end, L["Synodia"])
+end
+addPage("window", L["Extended Window"])
+addPage("filters", L["Filters"])
+addPage("synthesis", L["Synthesis"])
 
-function ns.OpenSettings() organon.SettingsWindow.Show(L["Synodia"]) end
+function ns.OpenSettings() organon.SettingsWindow.Show(L["Extended Window"]) end

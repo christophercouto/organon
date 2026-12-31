@@ -20,6 +20,9 @@ manner. each is an addon in its own folder, and everything in it is yours to tur
 | <img src="assets/synodia-logo.png" width="56" alt=""> | **[organon: synodía](#organon-synodía)** | a company of travellers | looking for group | nothing |
 | <img src="assets/epibole-logo.png" width="56" alt=""> | **[organon: epibolḗ](#organon-epibolḗ)** | a casting upon | mouseover casting | nothing |
 
+inside them works *sýnthesis* (sin-thuh-sis), a putting together: if you use another interface, it dresses organon to match.
+so far it does so for the make room overlay, and for what synodía adds to looking for group.
+
 ## organon: core
 
 ![organon. where every tool is forged, and every small wrong set right.](assets/banner-core.png)
@@ -53,9 +56,9 @@ own. `/organon` opens the settings, a window in the manner of blizzard's own.
 - if auctionator is loaded it can price by the last scan instead of the vendor.
 - if polestar or ellesmereui is already deleting junk, organon asks before it switches that off, so only one is at work. say
   no, and nothing changes. turning the overlay off puts theirs back.
-- it looks like blizzard's own. if you use ellesmereui or flareui, it matches that instead: ellesmereui's item slots in
-  your theme and font, or flareui's round slots with a bronze rim. to keep blizzard's look, set overlay appearance to
-  blizzard. that takes a reload.
+- it looks like blizzard's own. if you use ellesmereui or flareui, sýnthesis matches it to that: ellesmereui's item
+  slots in your theme and font, or flareui's round slots with a bronze rim. to keep blizzard's look, set overlay
+  appearance to blizzard. that takes a reload.
 
 **the lists** say what each item is, in three ways:
 
@@ -197,7 +200,7 @@ filter is on, and clears them.
 - **player level range**: only players within 3, 5 or 10 levels of yours.
 - **hide delisted listings**: leaves out groups and players whose listing was taken down since your search.
 - **reset filters on login**: a clean start each time. left off, your filters are remembered.
-- **window appearance**: there only while ellesmereui skins the looking for group window. what synodía adds to it then
+- **window appearance**: works only while ellesmereui skins the looking for group window. what synodía adds to it then
   matches. blizzard puts synodía's own parts back, after a reload. ellesmereui's skin of the window is switched off in
   ellesmereui.
 

@@ -39,7 +39,7 @@ end
 local function apply()
     local eui = _G.EllesmereUI
     if not (eui and eui.RegisterSkin) then return end
-    eui.RegisterSkin(ADDON_NAME, function(S) ns.Skins.OnOverlay(dresser(S)) end)
+    eui.RegisterSkin(ADDON_NAME, function(S) ns.Synthesis.OnOverlay(dresser(S)) end)
 end
 
 -- a likeness of its item slot for the settings preview: square icon, one pixel black border
@@ -51,4 +51,4 @@ local function sample(slot)
     slot.icon:SetPoint("BOTTOMRIGHT", -1, 1)
 end
 
-ns.Skins.Add({ addon = "EllesmereUI", Apply = apply, Sample = sample })
+ns.Synthesis.Add({ addon = "EllesmereUI", Apply = apply, Sample = sample })

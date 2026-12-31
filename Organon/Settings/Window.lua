@@ -1,8 +1,9 @@
--- Organon: the settings window, laid out like Blizzard's own Settings: a page list on the
--- left, the page in the middle (its title and description on top, then its sections) and an Info Panel
--- on the right that explains the option under the pointer, with a live preview where the option has one.
--- Pages register with ns.SettingsUI.AddPage (Category.lua); a page's build(content) runs once, the first
--- time it opens. The look (frame, list, plates) comes from Skin/Themes.lua.
+-- Organon: the settings window, laid out like Blizzard's own Settings: the menu on the left, one scrolling list of
+-- options per header in the middle, and an Info Panel on the right that explains the option under the pointer, with a
+-- live preview where the option has one. Each page under a header is a bar in that header's list: its name in the menu
+-- jumps to the bar, and the menu marks the page the list is scrolled to.
+-- Pages register with ns.SettingsUI.AddPage (Category.lua); a page's build(content) runs once, the first time its list
+-- opens. The look (frame, menu, bars, rows) comes from Skin/Themes.lua.
 --
 -- Blizzard's own Settings window cannot be dragged, so Organon opens this one instead. Esc > Options >
 -- AddOns > Organon keeps a launcher button for it.
@@ -21,13 +22,14 @@ local DEFAULT_SECTION = "Organon"      -- the header of pages that name no secti
 local GAP = 16            -- between the list, the page and the Info Panel
 
 local frame, nav, pageArea, infoArea
-local pageTitle, pageDesc, pageDivider
+local pageTitle, pageDesc, pageDivider, defaultsButton
 local reloadBar, reloadNeeded
 local infoTitle, infoMeta, infoBody, infoTip, infoPreview, infoPicture, infoTipLine
-local sections          -- built once: { { header, nodes = { node } } }
-local byKey = {}
-local selected          -- name of the open page
-local pageFrames = {}   -- name -> { holder, content, built }
+local sections          -- built once: { { header, nodes = { node }, and once open: holder, scroll, content, height } }
+local byKey = {}        -- page name -> its node: { name, build, section, and once built: bar, body, top }
+local searchBox, resultsFrame
+local openSection       -- the section whose list shows
+local selected          -- name of the page the list is at
 local previews = {}     -- preview -> its frame
 
 local function isTable(value) return type(value) == "table" end
@@ -234,6 +236,13 @@ local function createFrame()
     pageDesc:SetWordWrap(true)
     pageDesc:SetTextColor(0.8, 0.8, 0.8)
     pageDivider = ns.Theme.Divider(pageArea)
+    -- where Blizzard's pages have it, for the open list
+    defaultsButton = ns.Widgets.Button(pageArea, L["Defaults"], 96, 22)
+    defaultsButton:SetPoint("TOPRIGHT", pageArea, "TOPRIGHT", -36, -12)
+    defaultsButton:SetScript("OnClick", function()
+        ns.Sounds.Play("click")
+        StaticPopup_Show("ORGANON_RESET_PAGE", openSection.header, nil, Window.ResetRows(openSection))
+    end)
     buildInfoPanel()
 
     -- Close button, bottom right, like SettingsPanel.
@@ -282,9 +291,10 @@ local function buildSections()
     end
     sectionFor(DEFAULT_SECTION)
     for _, page in ipairs(ns.SettingsUI.GetPages()) do
-        local node = { name = page.name, build = page.build, description = page.description }
+        local section = sectionFor(page.section or DEFAULT_SECTION)
+        local node = { name = page.name, build = page.build, section = section }
         byKey[page.name] = node
-        table.insert(sectionFor(page.section or DEFAULT_SECTION).nodes, node)
+        table.insert(section.nodes, node)
     end
     -- the bottom left header goes last, however early its pages registered
     local footer = byHeader[ns.SettingsUI.FOOTER]
@@ -336,6 +346,10 @@ function Window.RefreshNav()
             header:SetPoint("TOPLEFT", nav, corner, 0, y)
             header:SetPoint("TOPRIGHT", nav, right, -NAV_INSET, y)
             header.text:SetText(section.header)
+            header:SetScript("OnClick", function()
+                ns.Sounds.Play("click")
+                Window.Select(section.nodes[1].name)
+            end)
             header:Show()
             y = y - 36
             for _, node in ipairs(section.nodes) do
@@ -371,99 +385,185 @@ local function ensureBuilt()
     end
 end
 
-local function createPage(node)
-    -- holder: positioned and shown. content: the scroll child the page builds into.
-    local holder = CreateFrame("Frame", nil, pageArea)
-    holder:Hide()
-    local _, content = ns.Widgets.Scroll(holder)
-    local page = { holder = holder, content = content, built = false }
-    pageFrames[node.name] = page
-    return page
+-- The lists ------------------------------------------------------------------------------------
+local BAR_GAP = 4         -- between a bar and its first option
+local jumpedTo            -- where the last jump put the list: until it is scrolled away, the page jumped to stays marked
+
+local function isFolded(node)
+    return #node.section.nodes > 1 and ns.db.collapsed[node.name] == true
 end
 
--- the header: title, description, rule; returns how far down the page starts
-local function layoutHeader(node, holder)
-    local hasDesc = node.description ~= nil
-    local titleX = 7
-    local titleY, dividerY = hasDesc and -12 or -22, hasDesc and -84 or -50
-    pageTitle:ClearAllPoints()
-    pageTitle:SetPoint("TOPLEFT", pageArea, "TOPLEFT", titleX, titleY)
-    pageTitle:SetText(node.name)
-    pageDesc:ClearAllPoints()
-    if hasDesc then
-        pageDesc:SetPoint("TOPLEFT", pageArea, "TOPLEFT", titleX, -40)
-        pageDesc:SetPoint("TOPRIGHT", pageArea, "TOPRIGHT", -20, -42)
-        pageDesc:SetText(node.description)
-        pageDesc:Show()
-    else
-        pageDesc:SetText("")
-        pageDesc:Hide()
+-- how far a list can scroll
+local function scrollRange(section)
+    return math.max(0, section.height - (section.scroll:GetHeight() or 0))
+end
+
+-- puts the bars and the options under them one below the other
+local function layoutList(section)
+    if not section.built then return end
+    local y = -4
+    for _, node in ipairs(section.nodes) do
+        node.top = -y
+        node.bar:ClearAllPoints()
+        node.bar:SetPoint("TOPLEFT", section.content, "TOPLEFT", 8, y)
+        node.bar:SetPoint("TOPRIGHT", section.content, "TOPRIGHT", -8, y)
+        y = y - node.barHeight
+        local folded = isFolded(node)
+        if node.bar.SetOpen then node.bar:SetOpen(not folded) end
+        node.body:SetShown(not folded)
+        if folded then
+            y = y - 5
+        else
+            local height = node.body.stack and node.body.stack:Height() or 0
+            node.body:ClearAllPoints()
+            node.body:SetPoint("TOPLEFT", section.content, "TOPLEFT", 0, y - BAR_GAP)
+            node.body:SetPoint("TOPRIGHT", section.content, "TOPRIGHT", 0, y - BAR_GAP)
+            node.body:SetHeight(math.max(1, height))
+            y = y - BAR_GAP - height - 10
+        end
     end
-    ns.Theme.PlaceDivider(pageDivider, pageArea, dividerY)
-    holder:ClearAllPoints()
-    holder:SetPoint("TOPLEFT", pageArea, "TOPLEFT", 0, dividerY - 8)
-    holder:SetPoint("BOTTOMRIGHT", pageArea, "BOTTOMRIGHT", 0, 0)
+    section.height = -y
+    section.content:Fit(section.height)
 end
 
--- builds a page's rows once; "selected" names the page meanwhile (sections remember their fold under it)
-function Window.BuildPage(node, page)
-    if page.built then return end
-    page.built = true
+-- the list was scrolled: mark the page at its top, or the last one once it can't go further
+local function onScroll(section, offset)
+    if section ~= openSection or not section.built or type(offset) ~= "number" then return end
+    if jumpedTo and math.abs(offset - jumpedTo) < 1 then return end
+    jumpedTo = nil
+    local at = section.nodes[1]
+    for _, node in ipairs(section.nodes) do
+        if node.top <= offset + 40 then at = node end
+    end
+    local range = scrollRange(section)
+    if range > 0 and offset >= range - 1 then at = section.nodes[#section.nodes] end
+    if at.name ~= selected then
+        selected = at.name
+        Window.RefreshNav()
+    end
+end
+
+-- a page's options, under its bar; "selected" names the page meanwhile, for the search index
+local function buildNode(node)
+    local content = node.section.content
+    if #node.section.nodes > 1 then
+        node.bar = ns.Theme.SectionBar(content, node.name)
+        node.bar:SetScript("OnClick", function()
+            ns.Sounds.Play("click")
+            ns.db.collapsed[node.name] = not isFolded(node) or nil
+            layoutList(node.section)
+        end)
+        node.barHeight = 30
+    else
+        -- the only page of its header: nothing to fold, so a plain title
+        node.bar = ns.Theme.SectionTitle(content, node.name)
+        node.barHeight = 28
+    end
+    node.body = CreateFrame("Frame", nil, content)
+    node.body.Remeasure = function() layoutList(node.section) end     -- its height changed
     local before = selected
     selected = node.name
-    local ok, err = pcall(node.build, page.content)
+    local ok, err = pcall(node.build, node.body)
     if not ok then geterrorhandler()(err) end
-    -- a page that used a Stack closes its last open section
-    if page.content.stack then page.content.stack:EndSection() end
     selected = before
 end
 
-function Window.Select(name)
+local function buildList(section)
+    if section.holder then return end
+    section.holder = CreateFrame("Frame", nil, pageArea)
+    section.holder:Hide()
+    section.scroll, section.content = ns.Widgets.Scroll(section.holder)
+    section.scroll:HookScript("OnVerticalScroll", function(_, offset) onScroll(section, offset) end)
+    for _, node in ipairs(section.nodes) do buildNode(node) end
+    section.built = true
+    layoutList(section)
+end
+
+-- what the Defaults button puts back
+function Window.ResetRows(section)
+    local rows = {}
+    for _, node in ipairs(section.nodes) do
+        for _, row in ipairs(node.body.stack and node.body.stack.rows or {}) do rows[#rows + 1] = row end
+    end
+    return rows
+end
+
+-- bring every option of the open list up to date: one may depend on another
+function Window.Refresh()
+    if not (openSection and openSection.built) then return end
+    for _, node in ipairs(openSection.nodes) do
+        if node.body.stack then node.body.stack:Refresh() end
+    end
+end
+
+-- the header: title, description, rule; returns how far down the list starts
+local function layoutHeader(section)
+    local description = ns.SettingsUI.GetDescription(section.header)
+    local titleX = 7
+    local titleY, dividerY = description and -12 or -22, description and -66 or -50
+    pageTitle:ClearAllPoints()
+    pageTitle:SetPoint("TOPLEFT", pageArea, "TOPLEFT", titleX, titleY)
+    pageTitle:SetText(section.header)
+    pageDesc:ClearAllPoints()
+    pageDesc:SetPoint("TOPLEFT", pageArea, "TOPLEFT", titleX, -40)
+    pageDesc:SetPoint("TOPRIGHT", pageArea, "TOPRIGHT", -20, -40)
+    pageDesc:SetText(description or "")
+    pageDesc:SetShown(description ~= nil)
+    ns.Theme.PlaceDivider(pageDivider, pageArea, dividerY)
+    section.holder:ClearAllPoints()
+    section.holder:SetPoint("TOPLEFT", pageArea, "TOPLEFT", 0, dividerY - 8)
+    section.holder:SetPoint("BOTTOMRIGHT", pageArea, "BOTTOMRIGHT", 0, 0)
+end
+
+-- shows a header's list, where it was last scrolled to
+local function openList(section)
+    buildList(section)
+    for _, other in ipairs(sections) do
+        if other ~= section and other.holder then other.holder:Hide() end
+    end
+    if section ~= openSection then resetInfo() end
+    openSection = section
+    layoutHeader(section)
+    section.holder:Show()
+    defaultsButton:SetShown(#Window.ResetRows(section) > 0)
+    Window.Refresh()
+    Window.RefreshNav()
+    if resultsFrame and resultsFrame:IsShown() then        -- picked in the menu while the search results were up
+        resultsFrame:Hide()
+        if searchBox then searchBox:SetText("") end
+    end
+end
+
+-- Opens the list a page is in and jumps to it, or to an option "at" so far below the top of the page's options.
+function Window.Select(name, at)
     ensureBuilt()
     local node = byKey[name]
     if not node then return end
     selected = node.name
-
-    local page = pageFrames[node.name] or createPage(node)
-    for other, otherPage in pairs(pageFrames) do
-        if other ~= node.name then otherPage.holder:Hide() end
+    ns.db.collapsed[node.name] = nil        -- a page that is jumped to unfolds
+    openList(node.section)
+    layoutList(node.section)
+    local function jump()
+        if selected ~= node.name or openSection ~= node.section then return end
+        local target = at and (node.top + node.barHeight + BAR_GAP + at - 8) or (node.top - 4)
+        jumpedTo = math.min(target, scrollRange(node.section))
+        node.section.scroll:SetVerticalScroll(jumpedTo)
     end
-    layoutHeader(node, page.holder)
-    resetInfo()
-    Window.BuildPage(node, page)
-    page.holder:Show()
-    if page.content.stack then page.content.stack:Refresh() end
-    if page.content.Remeasure then page.content:Remeasure() end
-    Window.RefreshNav()
+    jump()
+    -- a list that was just built has its size, and with it its scroll range, a frame later
+    if C_Timer and C_Timer.After then C_Timer.After(0, jump) end
 end
 
 function Window.Selected() return selected end
 
--- builds a page again (a section was folded or opened)
-function Window.Rebuild(name)
-    local page = pageFrames[name]
-    if page then
-        page.holder:Hide()
-        pageFrames[name] = nil
-        ns.Widgets.IndexForget(name)
-    end
-    Window.Select(name)
-end
-
 -- Search ---------------------------------------------------------------------------------------
--- Typing in the box above the page list shows every option whose title, text, section or page holds the
--- words; clicking a result opens its page. Every page is built (hidden) the first time, so each option is known.
-local searchBox, resultsFrame
+-- Typing in the box above the menu shows every option whose title, text, section or page holds the words; clicking a
+-- result jumps to the option. Every list is built (hidden) the first time, so each option is known.
 local resultRows = {}
 local ROW_H = 36
 
 function Window.BuildAll()
-    for _, section in ipairs(sections or {}) do
-        for _, node in ipairs(section.nodes) do
-            local page = pageFrames[node.name] or createPage(node)
-            Window.BuildPage(node, page)
-        end
-    end
+    for _, section in ipairs(sections or {}) do buildList(section) end
 end
 
 local function matches(entry, words)
@@ -494,7 +594,13 @@ local function resultRow(i)
     row:SetScript("OnClick", function()
         ns.Sounds.Play("click")
         if searchBox then searchBox:SetText("") end
-        Window.Select(row.page)
+        Window.Select(row.entry.page, row.entry.at)
+        -- light the option up for a moment, so the eye finds it
+        local plate = row.entry.plate
+        plate:SetHot(true)
+        if C_Timer and C_Timer.After then
+            C_Timer.After(1.5, function() if not plate:IsMouseOver() then plate:SetHot(false) end end)
+        end
     end)
     resultRows[i] = row
     return row
@@ -505,11 +611,12 @@ function Window.Search(text)
     text = (text or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     if text == "" then
         resultsFrame:Hide()
-        if selected then Window.Select(selected) end
+        if openSection then openList(openSection) end
         return
     end
     Window.BuildAll()
-    for _, page in pairs(pageFrames) do page.holder:Hide() end
+    for _, section in ipairs(sections) do section.holder:Hide() end
+    defaultsButton:Hide()
     local words = {}
     for word in text:gmatch("%S+") do words[#words + 1] = word end
     local found = 0
@@ -517,9 +624,10 @@ function Window.Search(text)
         if matches(entry, words) and found < 40 then
             found = found + 1
             local row = resultRow(found)
-            row.page = entry.page
+            row.entry = entry
             row.title:SetText(entry.title or "")
-            row.path:SetText(entry.page .. (entry.section and (" > " .. entry.section) or ""))
+            row.path:SetText(byKey[entry.page].section.header .. " > " .. entry.page
+                .. (entry.section and (" > " .. entry.section) or ""))
             row:Show()
         end
     end
@@ -561,9 +669,19 @@ function Window.Show(name)
         pcall(HideUIPanel, SettingsPanel)
     end
     frame:Show()
-    local first
-    for _, section in ipairs(sections) do first = first or section.nodes[1] end
-    Window.Select(name or selected or (first and first.name))
+    if name then
+        Window.Select(name)
+    elseif openSection then
+        openList(openSection)
+    else
+        for _, section in ipairs(sections) do
+            if section.nodes[1] then
+                selected = section.nodes[1].name
+                openList(section)
+                break
+            end
+        end
+    end
 end
 
 function Window.Toggle()

@@ -53,8 +53,8 @@ end
 
 local function fill(content)
     local title = L["Cast on the Unit You Point At"]
-    local check = CreateFrame("CheckButton", nil, content, "UICheckButtonTemplate")
-    check:SetSize(26, 26)
+    local check = CreateFrame("CheckButton", nil, content, "SettingsCheckboxTemplate")    -- the one of Blizzard's Options
+    if type(check.HoverBackground) == "table" then check.HoverBackground:SetAlpha(0) end       -- made for a Blizzard list row, too wide here
     check:SetPoint("TOPLEFT", content, "TOPLEFT", 240, -6)
     check:SetChecked(Casting.IsEnabled())
     check:SetScript("OnClick", function(self)

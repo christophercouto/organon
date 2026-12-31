@@ -1,4 +1,4 @@
--- Epibole: with Organon installed, the options are the Epibole page of Organon's settings window.
+-- Epibole: with Organon installed, the options are a page under an Epibole header in Organon's settings window.
 local _, ns = ...
 local organon = ns.organon
 if not organon then return end
@@ -43,9 +43,8 @@ local preview = organon.Preview.New(function(canvas)
     return y
 end)
 
-organon.SettingsUI.AddPage(L["Epibole"], function(content)
+organon.SettingsUI.AddPage(L["Mouseover Casting"], function(content)
     local stack = organon.Widgets.Stack(content, { x = 8, y = -8 })
-    stack:Section(L["Mouseover Casting"])
     stack:Checkbox(L["Cast on the Unit You Point At"], Casting.IsEnabled, ns.Page.SetEnabled, true, {
         desc = L["While your pointer is on a unit frame, the keys and mouse buttons below cast on that unit, and your target stays as it is. Away from unit frames, the same keys do what they always do."],
         tip = L["Clicks set in Blizzard's own Click Cast Bindings come first."],
@@ -53,8 +52,8 @@ organon.SettingsUI.AddPage(L["Epibole"], function(content)
     })
     local box = ns.Page.Build(content, stack.x, stack.y)
     table.insert(stack.controls, box)
-    stack.y = stack.y - box:GetHeight() - stack.spacing
-    stack.empty = false
-end, organon.L["Interface"], L["Mouseover Casting: cast on party, raid and other unit frames by pointing at them."])
+    stack.last = box
+end, L["Epibole"])
+organon.SettingsUI.Describe(L["Epibole"], L["Cast on party, raid and other unit frames by pointing at them."])
 
-function ns.OpenSettings() organon.SettingsWindow.Show(L["Epibole"]) end
+function ns.OpenSettings() organon.SettingsWindow.Show(L["Mouseover Casting"]) end

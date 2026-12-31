@@ -172,24 +172,25 @@ function Crates.Options(bundles, priceOf)
     return list
 end
 
+-- written as Auctionator writes its own prices, as our lines sit under its: coins at 12, 05 for a single digit after another
 local ICON = {
-    g = "|TInterface\\MoneyFrame\\UI-GoldIcon:14:14:0:0|t",
-    s = "|TInterface\\MoneyFrame\\UI-SilverIcon:14:14:0:0|t",
-    c = "|TInterface\\MoneyFrame\\UI-CopperIcon:14:14:0:0|t",
+    g = "|TInterface\\MoneyFrame\\UI-GoldIcon:12:12:0:0|t",
+    s = "|TInterface\\MoneyFrame\\UI-SilverIcon:12:12:0:0|t",
+    c = "|TInterface\\MoneyFrame\\UI-CopperIcon:12:12:0:0|t",
 }
 function Crates.Money(copper)
     copper = math.floor(copper + 0.5)
     local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
     local parts = {}
     if g > 0 then parts[#parts + 1] = g .. " " .. ICON.g end
-    if s > 0 or g > 0 then parts[#parts + 1] = s .. " " .. ICON.s end
+    if s > 0 or g > 0 then parts[#parts + 1] = (g > 0 and s < 10 and "0" or "") .. s .. " " .. ICON.s end
     -- always end on copper, like Auctionator's own lines, so the right edges line up
-    parts[#parts + 1] = c .. " " .. ICON.c
+    parts[#parts + 1] = (#parts > 0 and c < 10 and "0" or "") .. c .. " " .. ICON.c
     return table.concat(parts, " ")
 end
 
--- An amount of Merchant's Favor with the currency's own icon. A coin's picture is smaller than its 14 wide file, empty at
--- the right: the icon fills its own, so it is drawn at 12, then 2 of the coin file's empty right edge.
+-- An amount of Merchant's Favor with the currency's own icon. A coin's picture is smaller than its 12 wide file, empty at
+-- the right: the icon fills its own, so it is drawn at 10, then 2 of the coin file's empty right edge.
 -- The icon is a coin on a square, and an icon inside a text cannot be cut round. So where a frame can hold it, the text
 -- only keeps the room and PlaceFavorIcon lays the icon over it, behind a round mask; elsewhere it stays square.
 local FAVOR_CURRENCY = 3402
@@ -200,8 +201,8 @@ local function favorIcon()
     return ok and type(info) == "table" and info.iconFileID or FAVOR_ICON
 end
 function Crates.FavorText(amount, frame)
-    if frame and frame.CreateMaskTexture then return amount .. " " .. EMPTY:format(14) end
-    return amount .. " |T" .. favorIcon() .. ":12:12:0:0:64:64:5:59:5:59|t" .. EMPTY:format(2)
+    if frame and frame.CreateMaskTexture then return amount .. " " .. EMPTY:format(12) end
+    return amount .. " |T" .. favorIcon() .. ":10:10:0:0:64:64:5:59:5:59|t" .. EMPTY:format(2)
 end
 
 local favorIcons = setmetatable({}, { __mode = "k" })       -- [frame] = the icon laid over its Favor line
@@ -209,18 +210,18 @@ function Crates.PlaceFavorIcon(frame, line)
     local icon = favorIcons[frame]
     if not icon then
         icon = frame:CreateTexture(nil, "OVERLAY")
-        icon:SetSize(12, 12)
+        icon:SetSize(10, 10)
         icon:SetTexCoord(5 / 64, 59 / 64, 5 / 64, 59 / 64)
         local mask = frame:CreateMaskTexture()
         mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
         mask:SetPoint("CENTER", icon, "CENTER")
-        mask:SetSize(11.2, 11.2)        -- the coin inside the square
+        mask:SetSize(9.3, 9.3)        -- the coin inside the square
         icon:AddMaskTexture(mask)
         favorIcons[frame] = icon
     end
     icon:SetTexture(favorIcon())
     icon:ClearAllPoints()
-    icon:SetPoint("RIGHT", line, "RIGHT", -2, 0)
+    icon:SetPoint("RIGHT", line, "RIGHT", -2, 0.5)
     icon:Show()
     return icon
 end

@@ -213,7 +213,8 @@ do
     local env2, ns2 = Helpers.load("Organon")
     Helpers.fire(env2, "ADDON_LOADED", "Organon")
     ns2.db.junk.incinerator.list[40] = true
-    ns2.SettingsWindow.Show("Bags & Looting")
+    ns2.SettingsWindow.Show("Make Room Overlay")
+    ns2.SettingsWindow.BuildAll()
     local win = ns2.SettingsWindow.GetFrame()
     Helpers.hoverAll(win)
     local text = table.concat(Helpers.texts(win), "\n")

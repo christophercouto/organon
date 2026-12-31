@@ -171,7 +171,6 @@ function ItemList.Add(stack, config)
         list.rowFrames[i] = row
     end
 
-    list:EnableMouseWheel(true)
     list:SetScript("OnMouseWheel", function(self, delta)
         local count = #config.ids()
         local maxOffset = math.max(0, count - rows)
@@ -254,6 +253,7 @@ function ItemList.Add(stack, config)
         self.empty:SetShown(#ids == 0)
         local more = #ids > rows
         self.track:SetShown(more); self.thumb:SetShown(more)
+        self:EnableMouseWheel(more)        -- a short list leaves the wheel to the page it is on
         if more then
             local h = body:GetHeight() - 8
             h = (type(h) == "number" and h > 0) and h or rows * ROW_H - 4

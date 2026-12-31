@@ -2,25 +2,33 @@
 -- (Settings/Window.lua) with ns.SettingsUI.AddPage; Blizzard's Settings window cannot be moved, so it
 -- only gets one small launcher page with a button that opens ours.
 --
---   ns.SettingsUI.AddPage(L["Page"], build)                              under the "Organon" header
---   ns.SettingsUI.AddPage(L["Page"], build, L["Section"], L["About it."])   under a header of its own, with a description
+--   ns.SettingsUI.AddPage(L["Page"], build)                    under the "Organon" header
+--   ns.SettingsUI.AddPage(L["Page"], build, L["Header"])       under a header of its own
+--   ns.SettingsUI.Describe(L["Header"], L["About it."])        the line under the header's name
 --
--- build(content) runs once, the first time the page opens, with a frame the size of the page area.
+-- All pages of a header are one list. build(content) runs once, the first time that list opens, and puts the page's
+-- options in content with a ns.Widgets.Stack.
 local _, ns = ...
 local L = ns.L
 
 local SettingsUI = {}
 ns.SettingsUI = SettingsUI
 
-local pages = {}    -- in registration order: { name, build, section, description }
+local pages = {}    -- in registration order: { name, build, section }
+local descriptions = {}
 
 -- pages under this header sit at the bottom left of the list, apart from the features
 SettingsUI.FOOTER = L["About & Locale"]
 
--- description (optional): one or two lines under the page title.
-function SettingsUI.AddPage(name, build, section, description)
-    table.insert(pages, { name = name, build = build, section = section, description = description })
+function SettingsUI.AddPage(name, build, section)
+    table.insert(pages, { name = name, build = build, section = section })
 end
+
+function SettingsUI.Describe(header, text) descriptions[header] = text end
+function SettingsUI.GetDescription(header) return descriptions[header] end
+
+SettingsUI.Describe(L["Organon"], L["A quiet set of corrections to the interface."])
+SettingsUI.Describe(SettingsUI.FOOTER, L["Version, license, privacy and language."])
 
 function SettingsUI.GetPages()
     return pages

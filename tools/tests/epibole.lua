@@ -305,7 +305,7 @@ do
     local game, ns, state, organon = client()
     local B, page = ns.Bindings, ns.Page
     ns.db.enabled = true
-    organon.SettingsWindow.Show("Epibole")
+    organon.SettingsWindow.Show("Mouseover Casting")
     local text = table.concat(Helpers.texts(organon.SettingsWindow.GetFrame()), "\n")
     for _, part in ipairs({ "Unit", "Target Unit", "All Characters", "Quick Bind" }) do assert(text:find(part, 1, true), part) end
     local keys, propagate = Helpers.newFrame(), nil
@@ -342,7 +342,7 @@ do
     game.GetCursorInfo = function() return "spell", 2, "spell", 139 end
     local before = #B.Spells()
     assert(page.TakeCursor() and #B.Spells() == before + 1, "a dragged spell becomes a row")
-    organon.SettingsWindow.Select("Epibole")
+    organon.SettingsWindow.Select("Mouseover Casting")
     Helpers.hoverAll(organon.SettingsWindow.GetFrame())
 end
 
@@ -363,7 +363,7 @@ end
 -- Organon alone has no page for it; without Organon it has a window of its own
 do
     local _, plain = Helpers.load("Organon")
-    for _, page in ipairs(plain.SettingsUI.GetPages()) do assert(page.name ~= "Epibole") end
+    for _, page in ipairs(plain.SettingsUI.GetPages()) do assert(page.section ~= "Epibole") end
     local game, ns = Helpers.load("OrganonEpibole")
     local registered
     game.Settings = { RegisterCanvasLayoutCategory = function(_, name) return name end, RegisterAddOnCategory = function(name) registered = name end }

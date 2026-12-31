@@ -1,4 +1,4 @@
--- Organon: the Bags & Looting page: the Make Room Overlay and the item lists. Off until the player turns it on.
+-- Organon: the Make Room Overlay page and the Item Lists page. Off until the player turns it on.
 -- Each option's Info Panel shows a live preview (Settings/Preview.lua) of what it changes, drawn from Blizzard
 -- icons and plain colour, and follows the option's current value.
 local _, ns = ...
@@ -153,7 +153,7 @@ end)
 
 -- three slots as Appearance would draw them now
 previews.appearance = P.New(function(canvas)
-    local skin = ns.Skins.Active()
+    local skin = ns.Synthesis.Active()
     local key = skin and skin.addon or "blizzard"
     local x0 = math.floor((canvas.width - (3 * CELL + 2 * GAP)) / 2)
     for i, stack in ipairs(THREE) do
@@ -179,11 +179,11 @@ end)
 local function on() return ns.db.junk.enabled == true end
 local function off() return not on() end
 
-ns.SettingsUI.AddPage(L["Bags & Looting"], function(content)
+ns.SettingsUI.AddPage(L["Make Room Overlay"], function(content)
     local stack = ns.Widgets.Stack(content, { x = 8, y = -8 })
     local needsWindow = L["Make Room Overlay"]
 
-    stack:Section(L["Make Room"])
+    stack:Section(L["Overlay"])
     stack:Checkbox(L["Make Room Overlay"],
         function() return on() end,
         function(value) ns.Incinerator.SetOverlay(value, function() stack:Refresh() end) end, true, {
@@ -206,26 +206,8 @@ ns.SettingsUI.AddPage(L["Bags & Looting"], function(content)
             default = 3, needs = needsWindow, isDisabled = function() return not nearlyFull() end, preview = previews.freeSlots,
             wrap = true,
         })
-    -- only worth a row while there is an interface to match
-    local skin = ns.Skins.Available()
-    if skin then
-        stack:Dropdown(L["Overlay Appearance"], { { id = "auto", label = L["Automatic"] }, { id = "blizzard", label = "Blizzard" } },
-            function() return ns.db.junk.appearance end,
-            function(value) ns.db.junk.appearance = value end, on, {
-                desc = L["How the Make Room Overlay looks. What it does stays the same:\n* Automatic: matches the interface addon you have loaded\n* Blizzard: action bar slots, as Organon comes"],
-                tip = string.format(L["Automatic is matching %s."], skin.addon),
-                default = L["Automatic"], defaultValue = "auto", needs = needsWindow, isDisabled = off, reload = true,
-                preview = previews.appearance,
-            })
-    end
-    stack:Paragraph(L["The overlay's size, spacing, growth and fading are set in Edit Mode, in its own settings."])
 
-    stack:Checkbox(L["Automatically Destroy Least Valuable Item When Bags Are Full"],
-        function() return ns.db.junk.destroyForLoot == true end,
-        function(value) ns.db.junk.destroyForLoot = value end, on, {
-            desc = L["With your bags full, clicking an item in the loot window destroys your least valuable grey or white stack, without asking, so there is room for the loot. This happens only out of combat, and only if that stack is worth less than the loot. A destroyed stack can't be bought back. Green items and items on the Marked for Keepsake list are never destroyed this way."],
-            default = L["Off"], needs = needsWindow, isDisabled = off, preview = previews.loot, wrap = true,
-        })
+    stack:Section(L["Listed Items"])
     stack:Checkbox(L["Include White Items"],
         function() return ns.db.junk.includeWhite == true end,
         function(value) ns.db.junk.includeWhite = value; ns.JunkWindow.Refresh() end, on, {
@@ -240,6 +222,10 @@ ns.SettingsUI.AddPage(L["Bags & Looting"], function(content)
             default = L["Off"], needs = "Auctionator",
             isDisabled = function() return not (on() and ns.JunkRules.HasAuctionator()) end, preview = previews.auction,
         })
+    if not ns.JunkRules.HasAuctionator() then stack:Paragraph(L["Auctionator is not loaded, so prices come from the vendor."]) end
+    stack:Paragraph(L["Quest items, equipment-set items and anything above green quality are never listed. Green items are listed only from the Marked for Vendor list."])
+
+    stack:Section(L["Deleting Items"])
     stack:Dropdown(L["Delete on One Click"],
         { { id = 0, label = L["Grey Items"] }, { id = 1, label = L["Up to White Items"] }, { id = 2, label = L["Up to Green Items"] } },
         function() return ns.db.junk.oneClickQuality or 0 end,
@@ -247,16 +233,40 @@ ns.SettingsUI.AddPage(L["Bags & Looting"], function(content)
             desc = L["Which items in the overlay a single Ctrl + Left Click deletes. Any other item turns red on the first click and is deleted by a second one within 4 seconds. Green items are in the overlay only if they are on the Marked for Vendor list."],
             default = L["Grey Items"], needs = needsWindow, isDisabled = off, preview = previews.oneClick,
         })
-    if not ns.JunkRules.HasAuctionator() then stack:Paragraph(L["Auctionator is not loaded, so prices come from the vendor."]) end
-    stack:Paragraph(L["Quest items, equipment-set items and anything above green quality are never listed. Green items are listed only from the Marked for Vendor list."])
+    stack:Checkbox(L["Automatically Destroy Least Valuable Item When Bags Are Full"],
+        function() return ns.db.junk.destroyForLoot == true end,
+        function(value) ns.db.junk.destroyForLoot = value end, on, {
+            desc = L["With your bags full, clicking an item in the loot window destroys your least valuable grey or white stack, without asking, so there is room for the loot. This happens only out of combat, and only if that stack is worth less than the loot. A destroyed stack can't be bought back. Green items and items on the Marked for Keepsake list are never destroyed this way."],
+            default = L["Off"], needs = needsWindow, isDisabled = off, preview = previews.loot, wrap = true,
+        })
 
-    stack:Section(L["Lists"])
+    -- Greyed out, with the reason, while there is no interface to match
+    local skin = ns.Synthesis.Available()
+    local function canMatch() return on() and skin ~= nil end
+    stack:Section(L["Synthesis"])
+    stack:Dropdown(L["Overlay Appearance"], { { id = "auto", label = L["Automatic"] }, { id = "blizzard", label = "Blizzard" } },
+        function() return ns.db.junk.appearance end,
+        function(value) ns.db.junk.appearance = value end, canMatch, {
+            desc = L["How the Make Room Overlay looks. What it does stays the same:\n* Automatic: matches the interface addon you have loaded\n* Blizzard: action bar slots, as Organon comes"],
+            tip = skin and string.format(L["Automatic is matching %s."], skin.addon)
+                or string.format(L["Greyed out because there is nothing to match. It can match: %s."], ns.Synthesis.Names()),
+            default = L["Automatic"], defaultValue = "auto", needs = needsWindow, isDisabled = off, reload = true,
+            preview = previews.appearance,
+        })
+    stack:Paragraph(L["The overlay's size, spacing, growth and fading are set in Edit Mode, in its own settings."])
+end)
+
+ns.SettingsUI.AddPage(L["Item Lists"], function(content)
+    local stack = ns.Widgets.Stack(content, { x = 8, y = -8 })
+    stack:Section(L["Auto-vendor"])
     stack:Checkbox(L["Auto-vendor Marked for Vendor Items"],
         function() return ns.db.junk.autoVendor == true end,
         function(value) ns.db.junk.autoVendor = value end, true, {
             desc = L["Sells what is on the Marked for Vendor list when you open a vendor, whatever its quality, up to 12 stacks per visit (the game's buyback holds 12). Grey items that are not on the list are not sold. Hold Shift while opening the vendor to skip it. Works with the Make Room Overlay off too."],
             default = L["Off"], preview = previews.autoVendor,
         })
+
+    stack:Section(L["Key Clicks"])
     local keys = { { id = "off", label = L["Off"] } }
     for _, key in ipairs(ns.JunkWindow.MARK_KEYS) do keys[#keys + 1] = { id = key.id, label = key.label } end
     local keyDesc = {
@@ -272,6 +282,8 @@ ns.SettingsUI.AddPage(L["Bags & Looting"], function(content)
                 defaultValue = "off", default = L["Off"], preview = previews.mark[view.id],
             })
     end
+
+    stack:Section(L["Lists"])
     local listView = ns.JunkLists.VIEWS[1].id
     local viewItems = {}
     for _, view in ipairs(ns.JunkLists.VIEWS) do viewItems[#viewItems + 1] = { id = view.id, label = view.label } end
@@ -292,5 +304,4 @@ ns.SettingsUI.AddPage(L["Bags & Looting"], function(content)
         clear = function() ns.JunkLists.Clear(listView) end,
         emptyText = L["Nothing in this list yet."],
     })
-    stack:EndSection()
-end, L["Interface"], L["Make room in full bags, and keep lists of items to sell, keep or destroy."])
+end)

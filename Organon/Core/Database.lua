@@ -10,7 +10,7 @@ ns.Database = Database
 local DEFAULTS = {
     dbVersion = DB_VERSION,
     language = "auto",     -- "auto" (the game's), "enUS", "ptBR", "ptPT" or "esMX"; read by Core/Language.lua
-    convenience = {       -- Quality of Life > Convenience
+    convenience = {       -- the Edit Mode page, and the recap of Action Bars
         editModeNudge = false,  -- the positioning controls (X, Y, Undo, arrow keys) on Edit Mode frames; Organon's own frames always have them
         nudgeLayout = "frame",  -- where the controls sit: "frame" (on or beside the selected frame) or "window" (a movable window)
         nudgeDistance = false,  -- distance badges on the four edges of the selected frame while it moves
@@ -30,10 +30,10 @@ local DEFAULTS = {
         colorStats = false,     -- the stat lines of an item in a color per kind of stat
         waylaidCrates = false,  -- hover a Waylaid Crate: the cheapest item to fill it, from Auctionator
     },
-    actionBars = {},      -- Quality of Life > Sync Action Bars: [player GUID] = that character's shared buttons; no entry means off
+    actionBars = {},      -- Action Bars > Sync Action Bars: [player GUID] = that character's shared buttons; no entry means off
     junk = {              -- the Make Room Overlay and the lists: off until the player turns it on
         enabled = false,
-        appearance = "auto",  -- "auto" (match a loaded interface, see Skins/) or "blizzard"
+        appearance = "auto",  -- "auto" (match a loaded interface, see Synthesis/) or "blizzard"
         itemCount = 4,        -- stacks listed, 1..6 (Edit Mode: Stacks Shown)
         scale = 100,          -- Edit Mode > Size: the window's scale, percent
         iconSize = 80,        -- Edit Mode > Size: Icon Size, percent of an action bar button (42)
@@ -59,7 +59,7 @@ local DEFAULTS = {
         },
         layouts = {},         -- Edit Mode layout name -> { point, x, y }: where the overlay sits in each layout
     },
-    collapsed = {},     -- "Page/Section" -> true: sections the player folded shut in the settings window
+    collapsed = {},     -- page name -> true: folded shut in the settings window
     window = nil,       -- { point, relPoint, x, y } of the settings window; nil means centred
 }
 

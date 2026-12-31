@@ -30,12 +30,12 @@ assert(indexOf("Beta") < indexOf("About & Locale") and indexOf("About & Locale")
     and indexOf("About") < indexOf("Locale"), "the bottom header comes last, though it registered first")
 assert(ns.SettingsWindow.Selected() == "Alpha", "the window opens on the first page from the top")
 
-assert(not built.zeta and not built.beta, "pages build only when opened")
+assert(not built.zeta and not built.beta, "a list builds only when opened")
 ns.SettingsWindow.Select("Zeta")
-assert(built.zeta and not built.beta, "opening a page builds that page only")
+assert(built.zeta and built.beta, "opening a page builds the list of its header")
 ns.SettingsWindow.Select("Zeta")
 ns.SettingsWindow.Select("Alpha")
-assert(built.alpha, "another page builds on first open")
+assert(built.alpha, "the first list was built when the window opened")
 
 -- an unknown page name does nothing
 ns.SettingsWindow.Select("Nope")

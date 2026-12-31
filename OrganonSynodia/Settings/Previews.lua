@@ -172,7 +172,7 @@ end)
 -- two of the Extended window's filter toggles, one ticked and one not, as Appearance would draw them now
 local TOGGLE_ROLES = { "groupfinder-icon-role-large-tank", "groupfinder-icon-role-large-heal" }
 Previews.appearance = P.New(function(canvas)
-    local skin = ns.Skins.Active()
+    local skin = ns.Synthesis.Active()
     for i, role in ipairs(TOGGLE_ROLES) do
         local toggle = canvas:Object((skin and skin.addon or "blizzard") .. i, "Frame")
         toggle:SetPoint("TOPLEFT", canvas.frame, "TOPLEFT", math.floor(canvas.width / 2) - 34 + (i - 1) * 40, -4)

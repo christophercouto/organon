@@ -43,22 +43,19 @@ local function content(page)
     stack:Section(L["Privacy"])
     stack:Paragraph(L["Organon collects nothing. It has no analytics or tracking, sends no data anywhere and does not talk to other players' addons."])
     stack:Paragraph(L["Its settings are saved only in your own SavedVariables file on this computer (OrganonDB)."])
-    stack:EndSection()
 end
 
 local function locale(page)
     local stack = ns.Widgets.Stack(page, { x = 8, y = -8 })
-    stack:Section(L["Language"])
     stack:Dropdown(L["Language"], LANGUAGES,
         function() return ns.db.language end,
         function(value) ns.db.language = value end, true, {
             desc = L["The language Organon and its add-ons are written in. Automatic follows your game. Words the game supplies, such as class and item names, stay in your game's language. A change takes effect after a reload."],
             default = L["Automatic"], defaultValue = "auto", reload = true, preview = preview,
         })
-    stack:EndSection()
 end
 
-ns.SettingsUI.AddPage(L["About"], content, ns.SettingsUI.FOOTER, L["Version, license and privacy information."])
-ns.SettingsUI.AddPage(L["Locale"], locale, ns.SettingsUI.FOOTER, L["Choose the language Organon is written in."])
+ns.SettingsUI.AddPage(L["About"], content, ns.SettingsUI.FOOTER)
+ns.SettingsUI.AddPage(L["Locale"], locale, ns.SettingsUI.FOOTER)
 
 function About.Show() ns.SettingsWindow.Show(L["About"]) end

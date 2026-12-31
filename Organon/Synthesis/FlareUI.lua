@@ -71,8 +71,8 @@ local function dress(window)
     end
 end
 
-ns.Skins.Add({
+ns.Synthesis.Add({
     addon = "FlareUI",
-    Apply = function() ns.Skins.OnOverlay(dress) end,
+    Apply = function() ns.Synthesis.OnOverlay(dress) end,
     Sample = function(slot, size) orb(slot, size, { slot.icon }) end,
 })

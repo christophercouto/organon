@@ -1,4 +1,4 @@
--- Organon: the Quality of Life page. Each option has a live preview.
+-- Organon: the Edit Mode page: Edit Mode Nudge and its extras. Each option has a live preview.
 local _, ns = ...
 local L = ns.L
 local P = ns.Preview
@@ -114,64 +114,12 @@ local centerPreview = P.New(function(canvas) iconRow(canvas, { CENTER_H, CENTER_
 local slidePreview = P.New(function(canvas) iconRow(canvas, SLIDE, 10) return 44 end)
 local mirrorPreview = P.New(function(canvas) iconRow(canvas, { MIRROR }, 10) return 44 end)
 
--- the same four buttons of each talent set: alike while Sync Action Bars is on
-local BUTTONS = {
-    { "Ability_Warrior_Charge", "Ability_Warrior_Sunder", "Ability_Warrior_BattleShout", "INV_Potion_54" },
-    { "Ability_Warrior_DefensiveStance", "Ability_Warrior_ShieldBash", "Spell_Nature_Reincarnation", "INV_Misc_Bandage_12" },
-}
-local syncPreview = P.New(function(canvas)
-    local size, gap = 32, 4
-    local x0 = math.floor((canvas.width - 4 * size - 3 * gap) / 2)
-    local y = 0
-    for set, name in ipairs({ TALENT_SPEC_PRIMARY or L["Primary Talents"], TALENT_SPEC_SECONDARY or L["Secondary Talents"] }) do
-        canvas:Text("set" .. set, name, math.floor(canvas.width / 2), y, "small", GOLD, "CENTER")
-        for i, art in ipairs(BUTTONS[ns.ActionBarSync.IsEnabled() and 1 or set]) do
-            local x = x0 + (i - 1) * (size + gap)
-            local texture = canvas:Object("button" .. set .. i, "Texture", "ARTWORK")
-            texture:SetPoint("TOPLEFT", canvas.frame, "TOPLEFT", x + 2, -(y + 18))
-            texture:SetSize(size - 4, size - 4)
-            texture:SetTexture("Interface\\Icons\\" .. art)
-            texture:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-            canvas:Atlas("border" .. set .. i, "UI-HUD-ActionBar-IconFrame", x, y + 16, size, size, "OVERLAY")
-        end
-        y = y + 16 + size + 10
-    end
-    return y - 10
-end)
-
--- the recap in miniature: where, what it was, what it is
-local recapPreview = P.New(function(canvas)
-    local w = math.min(230, canvas.width)
-    local x = math.floor((canvas.width - w) / 2)
-    canvas:Fill("window", x, 0, w, 116, 0.05, 0.05, 0.05, 0.95)
-    canvas:Outline("edge", x, 0, w, 116, EDGE[1], EDGE[2], EDGE[3], 1)
-    canvas:Text("title", L["Sync Action Bars"], x + w / 2, 8, "small", GOLD, "CENTER")
-    for i, row in ipairs({ { "1", BUTTONS[2][1], BUTTONS[1][1] }, { "4", BUTTONS[2][2], BUTTONS[1][2] }, { "R", BUTTONS[2][3] } }) do
-        local y = 28 + (i - 1) * 28
-        canvas:Text("key" .. i, row[1], x + 30, y + 6, "small", GOLD, "CENTER")
-        for column, at in ipairs({ x + 70, x + 150 }) do
-            if row[column + 1] then
-                local texture = canvas:Object("icon" .. i .. column, "Texture", "ARTWORK")
-                texture:SetPoint("TOPLEFT", canvas.frame, "TOPLEFT", at, -y)
-                texture:SetSize(24, 24)
-                texture:SetTexture("Interface\\Icons\\" .. row[column + 1])
-                texture:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-            else
-                canvas:Text("empty" .. i, EMPTY or L["Empty"], at, y + 6, "small", WHITE)
-            end
-        end
-        canvas:Text("arrow" .. i, ">", x + 122, y + 6, "small", GOLD, "CENTER")
-    end
-    return 116
-end)
-
-ns.SettingsUI.AddPage(L["Quality of Life"], function(content)
+ns.SettingsUI.AddPage(L["Edit Mode"], function(content)
     local stack = ns.Widgets.Stack(content, { x = 8, y = -8 })
-    stack:Section(L["Convenience"])
     local function nudgeOn() return ns.Positioning.OthersEnabled() end
     stack:Checkbox(L["Edit Mode Nudge"], nudgeOn,
         function(value) ns.db.convenience.editModeNudge = value end, true, {
-            desc = L["Adds positioning controls to the frame you select in Edit Mode, Blizzard's or another addon's:\n* X and Y in pixels from the center of the screen, where 0, 0 is the exact center\n* Arrow keys move the frame 1 pixel, with Shift 10\n* The mouse wheel over the frame moves it 1 pixel up or down, with Shift left or right\n* Undo takes back one move at a time\nWhile a frame is selected, the others are dimmed. The controls show only in Edit Mode. Organon's own frames always have these controls, also with this off."],
+            desc = L["Adds positioning controls to the frame you select in Edit Mode, Blizzard's or another addon's:\n* X and Y in units from the center of the screen, where 0, 0 is the exact center\n* Arrow keys move the frame 1 unit, with Shift 10\n* The mouse wheel over the frame moves it 1 unit up or down, with Shift left or right\n* Undo takes back one move at a time\nWhile a frame is selected, the others are dimmed. The controls show only in Edit Mode. Organon's own frames always have these controls, also with this off."],
             tip = L["Open Edit Mode and select a frame."],
             default = L["Off"], preview = nudgePreview,
         })
@@ -179,7 +127,7 @@ ns.SettingsUI.AddPage(L["Quality of Life"], function(content)
         { { id = "frame", label = L["On the Selected Frame"] }, { id = "window", label = L["In a Movable Window"] } },
         function() return ns.db.convenience.nudgeLayout end,
         function(value) ns.db.convenience.nudgeLayout = value end, nudgeOn, {
-            desc = L["Where the Edit Mode Nudge controls are shown:\n* On the Selected Frame: inside it, or just above or below it when it is small. They hide while you drag the frame\n* In a Movable Window: it stays where you drag it. It also has arrow buttons that move the frame 1 pixel, with Shift 10"],
+            desc = L["Where the Edit Mode Nudge controls are shown:\n* On the Selected Frame: inside it, or just above or below it when it is small. They hide while you drag the frame\n* In a Movable Window: it stays where you drag it. It also has arrow buttons that move the frame 1 unit, with Shift 10"],
             default = L["On the Selected Frame"], preview = layoutPreview,
             needs = L["Edit Mode Nudge"], isDisabled = function() return not nudgeOn() end,
         })
@@ -192,10 +140,10 @@ ns.SettingsUI.AddPage(L["Quality of Life"], function(content)
             })
     end
     option("nudgeDistance", L["Show Gaps Between Frames"],
-        L["Shows a small number on each edge of the selected frame while it moves: the free space in pixels to the next frame or the edge of the screen. Point at another frame to see, beside your mouse, how far it is from the selected one. Hover an edge number to see which frame it is measured to."],
+        L["Shows a small number on each edge of the selected frame while it moves: the free space in units to the next frame or the edge of the screen. Point at another frame to see, beside your mouse, how far it is from the selected one. Hover an edge number to see which frame it is measured to."],
         distancePreview)
     option("nudgeLines", L["Show Alignment Lines"],
-        L["While the selected frame moves, shows a line where its edges or its center line up with another frame's, or its center with the center of the screen. The line is faint within 3 pixels and bright when it is exact. The frame is never pulled to it."],
+        L["While the selected frame moves, shows a line where its edges or its center line up with another frame's, or its center with the center of the screen. The line is faint within 3 units and bright when it is exact. The frame is never pulled to it."],
         linesPreview)
     option("nudgeCenter", L["Centering Buttons"],
         L["Adds two buttons to the Edit Mode Nudge controls. Center H puts the selected frame in the middle of the screen from left to right, Center V from top to bottom."],
@@ -206,17 +154,4 @@ ns.SettingsUI.AddPage(L["Quality of Life"], function(content)
     option("nudgeMirror", L["Mirror Button"],
         L["Adds a Mirror button to the Edit Mode Nudge controls. Press it, then click another frame: the selected frame moves to the same height on the other side of the screen, as far from the center as the frame you clicked. The frame you clicked stays where it is."],
         mirrorPreview)
-
-    stack:Section(L["Action Bars"])
-    stack:Checkbox(L["Sync Action Bars"], ns.ActionBarSync.IsEnabled,
-        function(value) ns.ActionBarSync.SetEnabled(value, function() stack:Refresh() end) end,
-        ns.ActionBarSync.HasTwoSets, {
-            desc = L["Both talent sets of this character use the same action buttons. Change a button with one set active, and the other set has the change too once you switch to it.\n* Turning this on asks whose buttons to use. The other set's buttons are replaced, and Organon can't bring them back\n* The last change wins: if one set has a spell both can use on a button, the other set gets it there, even in place of a spell of its own\n* Where the other set can't use the spell, it keeps what it has on that button\nThis option is set for each character. When you turn it off, both sets keep the buttons they have."],
-            default = L["Off"], needs = L["Dual Specialization"], preview = syncPreview,
-        })
-    stack:Checkbox(L["Show Sync Action Bars Recap"], function() return ns.db.convenience.syncRecap == true end,
-        function(value) ns.db.convenience.syncRecap = value end, ns.ActionBarSync.IsEnabled, {
-            desc = L["After a talent switch, opens a window that lists the buttons Sync Action Bars replaced or emptied: where each one is, what it held and what it holds now. Spells that are on none of your bars any more come first. Nothing opens when no button changed."],
-            default = L["On"], defaultValue = true, needs = L["Sync Action Bars"], preview = recapPreview,
-        })
-end, L["Interface"], L["Place frames exactly in Edit Mode, and use the same action buttons with both talent sets."])
+end)
