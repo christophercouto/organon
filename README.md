@@ -17,7 +17,7 @@ manner. each is an addon in its own folder, and everything in it is yours to tur
 | | | what the name means | what it does | needs |
 |:-:|:--|:--|:--|:--|
 | <img src="assets/logo.png" width="56" alt=""> | **[organon: core](#organon-core)** | the instrument | the foundation, and the small corrections | nothing |
-| <img src="assets/synodia-logo.png" width="56" alt=""> | **[organon: synodía](#organon-synodía)** | a company of travellers | looking for group. the flagship | nothing |
+| <img src="assets/synodia-logo.png" width="56" alt=""> | **[organon: synodía](#organon-synodía)** | a company of travellers | looking for group | nothing |
 | <img src="assets/synthesis-logo.png" width="56" alt=""> | **[organon: sýnthesis](#organon-sýnthesis)** | a putting together | skins modules and addons within the organon ecosystem | what it skins |
 
 ## organon: core
@@ -130,7 +130,7 @@ five extras, each its own option:
 *synodía* (sin-oh-dee-ah), from the ancient greek συνοδία: *syn*, together, and *hodos*, the road. here it is whoever you
 set out with, for a dungeon or a raid.
 
-our flagship. blizzard's own group finder, given the room it needed: the same lists, the same rows, the same buttons.
+blizzard's own group finder, given the room it needed: the same lists, the same rows, the same buttons.
 
 ![the group browser in the extended window: groups on the left, players on the right, filter toggles above them.](assets/lfg-group-browser.png)
 
