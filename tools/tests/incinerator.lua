@@ -76,51 +76,6 @@ do
 end
 print("PASS: incinerator")
 
--- make room when full: a loot click destroys your cheapest junk (never the incinerator list), only when the bags are full and the option is on
-do
-    cursor = nil
-        env.Enum.LootSlotType = { Item = 1 }
-    env.GetLootSlotType = function() return 1 end
-    env.GetLootSlotLink = function() return "item:77" end
-    env.GetLootSlotInfo = function() return nil, nil, 1 end
-    env.IsModifiedClick = function() return false end
-    env.C_Item.GetItemInfoInstant = function() return 77 end
-    env.C_Item.GetItemMaxStackSizeByID = function() return 1 end
-    env.C_Container.GetContainerNumFreeSlots = function() return 0, 0 end
-    env.DeleteCursorItem = function() deleted[#deleted + 1] = cursor; cursor = nil end
-    slots[0][1] = { itemID = 9, hyperlink = "item:9" }
-    local before = #deleted
-    ns.db.junk.incinerator.list = { [9] = true }
-    ns.db.junk.enabled, ns.db.junk.destroyForLoot = true, false
-    ns.Incinerator.MakeRoom(1)
-    assert(#deleted == before, "the delete switch off: nothing destroyed")
-    ns.db.junk.enabled, ns.db.junk.destroyForLoot = false, true
-    ns.Incinerator.MakeRoom(1)
-    assert(#deleted == before and not ns.Incinerator.MakeRoomOn(), "the overlay off: nothing destroyed")
-    ns.db.junk.enabled = true
-    env.GetTime = function() return 100 end
-    local realCheapest = ns.JunkRules.Cheapest
-    ns.JunkRules.Cheapest = function() return {} end
-    ns.Incinerator.MakeRoom(1)
-    assert(#deleted == before, "full bags, no junk: the listed stack is left alone")
-    ns.JunkRules.Cheapest = function() return { { bag = 0, slot = 1, value = 1, quality = 2, link = "item:9" } } end
-    env.C_Item.GetItemInfo = function() return nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 1000 end
-    env.GetTime = function() return 120 end
-    ns.Incinerator.MakeRoom(1)
-    assert(#deleted == before, "a green is never destroyed by looting")
-    env.GetTime = function() return 150 end
-    env.C_Item.GetItemInfo = function() return nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 1000 end
-    ns.JunkRules.Cheapest = function() return { { bag = 0, slot = 1, value = 5, link = "item:9" } } end
-    ns.Incinerator.MakeRoom(1)
-    assert(#deleted == before + 1 and deleted[#deleted] == 9, "full bags: the cheapest junk goes")
-    ns.JunkRules.Cheapest = realCheapest
-    slots[0][1] = { itemID = 9, hyperlink = "item:9" }
-    env.GetTime = function() return 200 end
-    env.C_Container.GetContainerNumFreeSlots = function() return 2, 0 end
-    ns.Incinerator.MakeRoom(1)
-    assert(#deleted == before + 1, "free slots: nothing destroyed")
-    env.C_Container.GetContainerNumFreeSlots = function() return 0, 0 end
-end
 do
     -- Polestar and EUI switches
     local ps = { ["qol.bagSpace"] = true }

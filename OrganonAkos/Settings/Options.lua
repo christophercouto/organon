@@ -5,7 +5,47 @@ local L = ns.L
 local Options = {}
 ns.Options = Options
 
-local CLICKS_HELP = L["Left-click: magic or curse. Right-click: poison or disease. Shift: the lighter cast. Middle: Anti-Venom. Control on your own square: potions and racials. Move the squares in Edit Mode."]
+local CLICKS_HELP = L["Choose what each click on a square casts. Automatic follows your class: left for magic or curse, right for poison or disease, Shift for the lighter cast, middle for Anti-Venom. Potions and racials only work on your own square. Move the squares in Edit Mode."]
+
+local CLICK_NAMES = {
+    left = L["Left-Click"], right = L["Right-Click"], middle = L["Middle-Click"],
+    shiftLeft = L["Shift + Left-Click"], shiftRight = L["Shift + Right-Click"], shiftMiddle = L["Shift + Middle-Click"],
+    ctrlLeft = L["Control + Left-Click"], ctrlRight = L["Control + Right-Click"],
+}
+
+-- a cast in the player's words
+local function castName(casts, key)
+    local cast = key and casts[key]
+    if not cast then return L["Nothing"] end
+    local name = cast.value
+    if cast.kind == "item" then
+        name = C_Item.GetItemNameByID(cast.id) or cast.value
+    elseif type(cast.value) == "number" then
+        name = C_Spell.GetSpellName(cast.value) .. " (" .. L["Rank 1"] .. ")"
+    end
+    return name
+end
+Options.CastName = castName
+
+local function clickRow(canvas, click, y)
+    local text = canvas:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    text:SetPoint("LEFT", canvas, "TOPLEFT", 24, y - 13)
+    text:SetText(CLICK_NAMES[click])
+    local drop = CreateFrame("DropdownButton", nil, canvas, "WowStyle1DropdownTemplate")
+    drop:SetWidth(240)
+    drop:SetPoint("TOPLEFT", canvas, "TOPLEFT", 260, y)
+    drop:SetupMenu(function(_, root)
+        local plan, class = ns.Block.Plan()
+        local function picked() return (ns.db.clicks[class] or {})[click] end
+        local function radio(label, key)
+            root:CreateRadio(label, function() return picked() == key end, function() ns.Block.SetClick(click, key) end)
+        end
+        radio(L["Automatic"] .. " (" .. castName(plan.casts, plan.auto[click]) .. ")", nil)
+        radio(L["Nothing"], "none")
+        for _, key in ipairs(plan.order) do radio(castName(plan.casts, key), key) end
+    end)
+    return drop
+end
 
 local function check(canvas, label, tip, y, get, set)
     local box = CreateFrame("CheckButton", nil, canvas, "SettingsCheckboxTemplate")
@@ -54,7 +94,7 @@ function Options.Register()
     line:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
     line:SetText(L["Debuff Removal"])
     local help = canvas:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-    help:SetPoint("TOPLEFT", 24, -130)
+    help:SetPoint("TOPLEFT", 24, -436)
     help:SetWidth(520)
     help:SetJustifyH("LEFT")
     help:SetText(CLICKS_HELP)
@@ -62,6 +102,18 @@ function Options.Register()
         function() return ns.db.enabled end, ns.Block.SetEnabled)
     check(canvas, L["Show While Solo"], L["Keeps your own square up outside a group."], -82,
         function() return ns.db.solo end, setSolo)
-    canvas.OnCommit, canvas.OnDefault, canvas.OnRefresh = function() end, function() end, function() end
+    local drops = {}
+    for i, click in ipairs(ns.Spells.CLICKS) do drops[i] = clickRow(canvas, click, -122 - (i - 1) * 38) end
+    -- spells learned and items picked up since the page was last open
+    local function refresh()
+        for _, drop in ipairs(drops) do drop:GenerateMenu() end
+    end
+    canvas:SetScript("OnShow", refresh)
+    canvas.OnCommit, canvas.OnRefresh = function() end, refresh
+    canvas.OnDefault = function()
+        ns.db.clicks = {}
+        ns.Block.Apply()
+        refresh()
+    end
     Settings.RegisterAddOnCategory(Settings.RegisterCanvasLayoutCategory(canvas, L["Organon: Akos"]))
 end

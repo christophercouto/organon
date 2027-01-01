@@ -380,3 +380,21 @@ do
     end
 end
 print("PASS: junk edit mode settings")
+
+-- Bags Nearly Full: shown at the free-slot number or below, right down to full bags, so room can be made by hand
+do
+    local realFree, realCheapest = ns.JunkRules.FreeSlots, ns.JunkRules.Cheapest
+    local j = ns.db.junk
+    j.enabled, j.visibility, j.freeSlots, j.showSpeed, j.hideSpeed, j.fadedOpacity = true, "low", 3, 0, 0, 0
+    ns.JunkRules.Cheapest = function() return { { bag = 0, slot = 1, id = 1, count = 1, value = 5, quality = 0, icon = 1 } } end
+    local free
+    ns.JunkRules.FreeSlots = function() return free, 16 end
+    local window = ns.JunkWindow.GetFrame()
+    for _, case in ipairs({ { 4, false }, { 3, true }, { 1, true }, { 0, true } }) do
+        free = case[1]
+        ns.JunkWindow.Refresh()
+        assert((window:IsShown() and true or false) == case[2], "overlay shown with " .. free .. " free slots: " .. tostring(case[2]))
+    end
+    ns.JunkRules.FreeSlots, ns.JunkRules.Cheapest = realFree, realCheapest
+end
+print("PASS: junk window shows when bags run low and when full")

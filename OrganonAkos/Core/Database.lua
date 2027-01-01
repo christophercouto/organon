@@ -6,6 +6,7 @@ local DEFAULTS = {
     enabled = false,
     solo = false,       -- show your own square outside a group
     layouts = {},       -- [Edit Mode layout] = { point, x, y }
+    clicks = {},        -- [class][click] = the cast picked for it, or "none"; a click not listed is automatic
 }
 
 local Database = {}

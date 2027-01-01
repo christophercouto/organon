@@ -45,8 +45,8 @@ own.
 
 **the overlay** lists grey items, and white and green items marked for vendor. it never touches a keepsake.
 
-- it shows once you have few free bag slots left, 3 or fewer unless you pick another number. or always, only out of combat,
-  or only under your mouse.
+- it shows once you have few free bag slots left, 3 or fewer unless you pick another number, and stays while they are full.
+  so you can make room before you have to. or always, only out of combat, or only under your mouse.
 - ctrl + click deletes a stack. delete on one click says which items go at once: grey items as it comes. any other turns
   red on the first click and goes on the second.
 - middle click puts an item on marked for keepsake.
@@ -54,8 +54,6 @@ own.
   stack at once. you are asked only when you put an item on the list. the game allows one delete per click, so it
   can't be faster than that.
 - scale, icon size, spacing, growth, fading and the rest are in edit mode, in the overlay's own settings.
-- automatically destroy least valuable item when bags are full is its own switch. clicking loot then first destroys your
-  cheapest grey or white stack listed, without asking, out of combat only, and only if it is worth less than the loot.
 - include white items lists the unmarked ones too. nothing above green is ever listed. quest items and equipment sets are
   left alone.
 - if auctionator is loaded it can price by the last scan instead of the vendor.
@@ -283,27 +281,31 @@ key until you change back. a binding can also be kept to one set of talents.
 *ákos* (ah-koss), from the ancient greek ἄκος: a cure, a remedy. heraclitus is said to have given the name to the rites
 that heal the soul.
 
-one small square for each member of your group. it lights when they carry something you can remove, and a click on it
-casts the cure. what you can't remove stays dark.
+each member of your group has a place in a small block. when they carry something you can remove, its icon lights up
+there, one for each kind, so two or more can show at once. a click casts the cure. what you can't remove stays dark.
 
 - **only what you can lift**: magic, curse, poison or disease, by the spells, items and racials you have.
 - **click to cure**: you needn't change your target.
 - **the ones that matter**: a bright edge when it takes away their control, or comes from a boss.
 
 <details>
-<summary><b>what each click does</b></summary>
+<summary><b>choosing your clicks</b></summary>
 
-- **left**: magic or curse. **right**: poison or disease. for shamans, left is poison and right is disease.
-- **shift**: a lighter cast, where your class has one, such as a priest's rank 1 dispel magic.
-- **middle**: anti-venom, the strongest in your bags. with shift, the weakest.
-- **control, on your own square**: what works only on you, such as a restorative potion or stoneform.
+- **yours to set**: left, right and middle click, each also with shift, and left and right with control. give each one a
+  spell, an item, a racial, or nothing.
+- **automatic**: until you choose, each click follows your class. the settings show what it casts.
+- **the icon follows the click**: it sits on the side of the mouse button that removes it.
+- **a lighter cast**: a priest's rank 1 dispel magic, or a weaker anti-venom, can have a click of its own.
+- **for each class**: your choices are kept for every class you play.
+- potions and racials only work on yourself.
 
 </details>
 
 **good to know**
 
-- it works alone, and needs no other addon. `/akos` turns it on and off. `/akos solo` keeps your own square outside a group.
-- move the squares in edit mode. they fade for anyone out of range.
+- it works alone, and needs no other addon. `/akos` turns it on and off. `/akos solo` keeps your own place up
+  outside a group.
+- move the block in edit mode. members out of range fade.
 - the game itself decides what lights up, in a fight and out of it. new spells and items are taken up once the fight ends.
 - it speaks english only, for now.
 - settings are saved in `OrganonAkosDB`.
@@ -332,12 +334,24 @@ decide what belongs, and when it is finished. coding agents have their own page,
 
 ## credits
 
+in the addons:
+
 - [LibEditMode](https://github.com/p3lim-wow/LibEditMode) by p3lim is bundled unmodified, under its own license
   (`Libs/LibEditMode/LICENSE.txt`, in core and in ákos).
-- nearly all craftsman's writs ask for classic items. the ids of those items come from
-  [wow-classic-items](https://github.com/Nakroma/wow-classic-items) by nakroma (mit). the list of writs comes from
-  wowhead's forever writ guide, and the coin pouch averages from
-  [craftsman forever](https://www.curseforge.com/wow/addons/craftsmanforever).
+- writ profit or loss: the ids of the items come from [wow-classic-items](https://github.com/Nakroma/wow-classic-items) by
+  nakroma (mit), and the coin pouch averages from
+  [craftsman forever](https://www.curseforge.com/wow/addons/craftsmanforever) by thetobber.
+- the ids of the waylaid crates come from [wowhead](https://www.wowhead.com/forever), and the names of the writs were checked there.
+- the prices are [auctionator](https://www.curseforge.com/wow/addons/auctionator)'s, read from your own last scan. our tooltip
+  lines are laid out to sit beside its own.
+
+in the making:
+
+- ideas: ellesmereui and polestar for the make room overlay, lfg forever and lfg: how it should be for synodía, ellesmereui's
+  hovercast and clique for epibolḗ, and decursive for ákos.
+- blizzard's own code and words, as kept by gethe in [wow-ui-source](https://github.com/Gethe/wow-ui-source) and by ketho in
+  [BlizzardInterfaceResources](https://github.com/Ketho/BlizzardInterfaceResources).
+- the lettering on the banners is marcellus and barlow condensed, both under the open font license.
 
 ## status
 

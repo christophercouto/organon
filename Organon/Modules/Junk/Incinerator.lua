@@ -1,6 +1,6 @@
 -- Organon: what destroys items for the Make Room Overlay.
 --   Marked for Destroy   the Incinerate button on the overlay (Window.lua) destroys one listed stack per click
---   Make Room            with the bags full, a click in the loot window first destroys the cheapest junk
+--   The other addons     their junk deleting is switched off while the overlay is on, once the player agrees
 -- The game lets an addon destroy an item only inside a real click (an event or a timer is not one), one per click.
 -- Nothing of Blizzard's is replaced: frames are only hooked after the fact.
 local _, ns = ...
@@ -113,14 +113,7 @@ function Inc.Sweep()
     end
 end
 
--- Make room when full -------------------------------------------------------------------------------
--- With the bags full, clicking an item in the loot window first destroys the cheapest marked or grey junk, only if it is
--- worth less than the loot, so the click loots into the freed slot. It runs in the loot button's PreClick.
-function Inc.MakeRoomOn()
-    local s = ns.db and ns.db.junk
-    return s ~= nil and s.enabled == true and s.destroyForLoot == true
-end
-
+-- Other addons' junk deleting ---------------------------------------------------------------------
 -- Two addons deleting junk at once would get in each other's way. When another one's is on, turning the overlay on asks
 -- first: yes switches the other off, no leaves everything as it was. Turning the overlay off again switches back on
 -- what this switched off, and nothing else.
@@ -180,71 +173,6 @@ function Inc.TakeOver(value)
     if not value and not next(c.took) then c.took = nil end
 end
 
-local function hasRoomFor(itemID)
-    local first, last = bagRange()
-    for bag = first, last do
-        local free, family = C_Container.GetContainerNumFreeSlots(bag)
-        if free and free > 0 and (not family or family == 0) then return true end
-    end
-    local maxStack = itemID and C_Item.GetItemMaxStackSizeByID and C_Item.GetItemMaxStackSizeByID(itemID) or 1
-    if (maxStack or 1) > 1 then
-        for bag = first, last do
-            for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
-                local info = C_Container.GetContainerItemInfo(bag, slot)
-                if info and info.itemID == itemID and (info.stackCount or 1) < maxStack then return true end
-            end
-        end
-    end
-    return false
-end
-
-local lastRoom = { slot = nil, link = nil, time = 0 }
-
-function Inc.MakeRoom(index)
-    if not Inc.MakeRoomOn() then return end
-    if InCombatLockdown() or GetCursorInfo() or (IsModifiedClick and IsModifiedClick()) then return end
-    if not index or not GetLootSlotType or GetLootSlotType(index) ~= Enum.LootSlotType.Item then return end
-    local link = GetLootSlotLink(index)
-    local now = GetTime and GetTime() or 0
-    if lastRoom.slot == index and lastRoom.link == link and now - lastRoom.time < 1.5 then return end
-    local itemID = link and C_Item.GetItemInfoInstant(link)
-    if not itemID or hasRoomFor(itemID) then return end
-    -- one stack: the cheapest grey or white junk, only if it is worth less than the loot. A green is never destroyed
-    -- here, and the Marked for Destroy list is a different job (items you never want to carry).
-    local cheapest
-    for _, r in ipairs(ns.JunkRules.Cheapest(200)) do
-        if (r.quality or 0) <= 1 then cheapest = r break end
-    end
-    if not cheapest then return end
-    local _, _, quantity = GetLootSlotInfo(index)
-    local sell = select(11, C_Item.GetItemInfo(itemID))
-    if type(sell) ~= "number" or cheapest.value >= sell * (tonumber(quantity) or 1) then return end
-    local bag, slot, name = cheapest.bag, cheapest.slot, cheapest.link
-    C_Container.PickupContainerItem(bag, slot)
-    local id = cursorItem()
-    if id then DeleteCursorItem() end
-    if GetCursorInfo() then ClearCursor() return end
-    lastRoom.slot, lastRoom.link, lastRoom.time = index, link, now
-    ns:Print(string.format(L["Deleted %s to make room."], name or ""))
-end
-
-local roomHooked = setmetatable({}, { __mode = "k" })
-local function roomClick(button)
-    local element = button:GetParent()
-    Inc.MakeRoom(element and element.GetSlotIndex and element:GetSlotIndex())
-end
-local function roomAcquired(a, b)
-    local frame = (type(b) == "table" and b.Item) and b or a
-    local item = type(frame) == "table" and frame.Item
-    if not item or roomHooked[item] then return end
-    roomHooked[item] = true
-    item:HookScript("PreClick", roomClick)
-end
-
 function Inc.Start()
     Inc.RegisterPopups()
-    local box = _G.LootFrame and _G.LootFrame.ScrollBox
-    if box and ScrollUtil and ScrollUtil.AddAcquiredFrameCallback then
-        ScrollUtil.AddAcquiredFrameCallback(box, roomAcquired, Inc, true)
-    end
 end

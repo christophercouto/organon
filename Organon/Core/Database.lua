@@ -48,7 +48,6 @@ local DEFAULTS = {
         freeSlots = 3,        -- free slots at or below which Bags Nearly Full shows the overlay
         includeWhite = false, -- list every white item, not only the ones the player marked
         useAuctionPrice = false, -- value stacks at Auctionator's price when it beats the vendor's (needs Auctionator)
-        destroyForLoot = false, -- with the bags full, a loot click destroys the cheapest junk first (needs the overlay on)
         oneClickQuality = 0,  -- items up to this quality (0 grey, 1 white, 2 green) delete on one Ctrl + Left Click
         showFreeSlots = true,  -- Edit Mode > Text: a "Bag slots free/total" line above the overlay
         keys = { auto = "off", junk = "off", keep = "off" }, -- the click that adds to each list: "ctrl-alt", ... or "off"
@@ -83,6 +82,7 @@ function Database:Initialize()
     -- the free-slot number moved from Edit Mode to the settings page: a number the player picked carries over
     if junk.threshold and junk.threshold ~= 4 then junk.freeSlots = junk.threshold end
     junk.threshold = nil
+    junk.destroyForLoot = nil    -- the loot-click delete was removed
     if junk.markClick and junk.keys[junk.markList or "junk"] then
         junk.keys[junk.markList or "junk"] = junk.markKey or "ctrl-alt"
     end

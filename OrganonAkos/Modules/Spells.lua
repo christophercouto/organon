@@ -1,6 +1,6 @@
 -- Akos: what this character can remove, and what each click on a square casts.
--- The rule of the clicks: left is magic or curse, right is poison or disease. Shift is the lighter cast, middle is
--- Anti-Venom, and on your own square Control uses what only works on you.
+-- Until the player picks otherwise: left is magic or curse, right is poison or disease, Shift is the lighter cast,
+-- middle is Anti-Venom, and on your own square Control uses what only works on you.
 local _, ns = ...
 
 local Spells = {}
@@ -68,68 +68,142 @@ local function addTypes(set, list)
     for _, t in ipairs(list) do set[t] = true end
 end
 
--- a click's cast: { kind = "spell" | "item", value, types }
-local function spellClick(world, choice)
-    if not choice then return end
-    if choice.after and not knownSpell(world, choice.after) then return end
-    if choice.light then
-        local _, spell, ranks = knownSpell(world, choice.light)
-        if ranks and #ranks > 1 then return { kind = "spell", value = ranks[1].id, types = spell.types } end
-        return
-    end
-    for _, key in ipairs(choice) do
-        local name, spell = knownSpell(world, key)
-        if name then return { kind = "spell", value = name, types = spell.types } end
-    end
-end
-
+-- a cast: { kind = "spell" | "item", value, types, self, id (of an item) }
 local function item(id, types) return { kind = "item", value = "item:" .. id, types = types, id = id } end
 
-local function selfCast(world, key)
-    if key == "stoneform" then
-        local name = world.name(STONEFORM.id)
-        if name and #world.ranks(name) > 0 then return { kind = "spell", value = name, types = STONEFORM.types } end
-    elseif key == "curseBreaking" then
-        if #world.ranks(CURSE_BREAKING) > 0 then return { kind = "spell", value = CURSE_BREAKING, types = { "Curse" } } end
-    else
-        local it = SELF_ITEMS[key]
-        if world.count(it.id) > 0 then return item(it.id, it.types) end
+-- everything this character can put on a click right now: { [key] = cast }, and the keys in the order to list them
+local function available(world)
+    local casts, order = {}, {}
+    local function add(key, cast)
+        casts[key] = cast
+        order[#order + 1] = key
     end
-end
-
--- Returns { clicks = { left, right, ... }, own = the same for your own square, types = { Magic = true }, ownTypes }
-function Spells.Plan(world)
-    local clicks, types = {}, {}
-    for key, choice in pairs(CLICKS[world.class] or {}) do
-        local cast = spellClick(world, choice)
-        if cast then clicks[key] = cast; addTypes(types, cast.types) end
+    local listed = {}
+    for _, choice in pairs(CLICKS[world.class] or {}) do
+        for _, key in ipairs(choice) do listed[key] = true end
+        if choice.light then listed[choice.light] = true end
+    end
+    local keys = {}
+    for key in pairs(listed) do keys[#keys + 1] = key end
+    table.sort(keys, function(a, b) return SPELL[a].id < SPELL[b].id end)
+    for _, key in ipairs(keys) do
+        local name, spell, ranks = knownSpell(world, key)
+        if name then
+            add(key, { kind = "spell", value = name, types = spell.types })
+            if #ranks > 1 then add(key .. ":light", { kind = "spell", value = ranks[1].id, types = spell.types }) end
+        end
     end
     local have = {}
     for _, id in ipairs(ANTI_VENOM) do
         if world.count(id) > 0 then have[#have + 1] = id end
     end
-    if #have > 0 then
-        clicks.middle = item(have[1], { "Poison" })
-        if #have > 1 then clicks.shiftMiddle = item(have[#have], { "Poison" }) end
-        types.Poison = true
+    if #have > 0 then add("antiVenom", item(have[1], { "Poison" })) end
+    if #have > 1 then add("antiVenom:light", item(have[#have], { "Poison" })) end
+    local stoneform = world.name(STONEFORM.id)
+    if stoneform and #world.ranks(stoneform) > 0 then
+        add("stoneform", { kind = "spell", value = stoneform, types = STONEFORM.types, self = true })
     end
-    local own, ownTypes = {}, {}
-    for key, cast in pairs(clicks) do own[key] = cast end
-    for t in pairs(types) do ownTypes[t] = true end
-    for side, order in pairs(SELF_ORDER) do
-        for _, key in ipairs(order) do
-            local cast = selfCast(world, key)
-            if cast then
-                own[side] = own[side] or cast
-                addTypes(ownTypes, cast.types)
+    if #world.ranks(CURSE_BREAKING) > 0 then
+        add("curseBreaking", { kind = "spell", value = CURSE_BREAKING, types = { "Curse" }, self = true })
+    end
+    for _, key in ipairs({ "jungle", "purification", "restorative" }) do
+        local it = SELF_ITEMS[key]
+        if world.count(it.id) > 0 then
+            local cast = item(it.id, it.types)
+            cast.self = true
+            add(key, cast)
+        end
+    end
+    return casts, order
+end
+
+-- what each click casts until the player says otherwise: { [click] = key }
+local function automatic(world, casts)
+    local keys = {}
+    for click, choice in pairs(CLICKS[world.class] or {}) do
+        if not choice.after or casts[choice.after] then
+            if choice.light then
+                local key = choice.light .. ":light"
+                if casts[key] then keys[click] = key end
+            else
+                for _, key in ipairs(choice) do
+                    if casts[key] then keys[click] = key break end
+                end
             end
         end
     end
-    -- light up only for what a click on the square can actually remove
-    local reach = {}
-    for _, cast in pairs(own) do addTypes(reach, cast.types) end
-    for t in pairs(ownTypes) do if not reach[t] then ownTypes[t] = nil end end
-    return { clicks = clicks, own = own, types = types, ownTypes = ownTypes }
+    if casts.antiVenom then keys.middle = "antiVenom" end
+    if casts["antiVenom:light"] then keys.shiftMiddle = "antiVenom:light" end
+    for side, order in pairs(SELF_ORDER) do
+        for _, key in ipairs(order) do
+            if casts[key] then keys[side] = key break end
+        end
+    end
+    return keys
+end
+
+Spells.CLICKS = { "left", "right", "middle", "shiftLeft", "shiftRight", "shiftMiddle", "ctrlLeft", "ctrlRight" }
+
+-- chosen: { [click] = key or "none" }, only for the clicks the player changed.
+-- Returns { clicks (on others), own (on your own square), types, ownTypes, casts, order, auto }
+function Spells.Plan(world, chosen)
+    local casts, order = available(world)
+    local auto = automatic(world, casts)
+    local clicks, own, types, ownTypes = {}, {}, {}, {}
+    for _, click in ipairs(Spells.CLICKS) do
+        local key = auto[click]
+        if chosen and chosen[click] then key = chosen[click] end
+        local cast = key and casts[key]
+        if cast then
+            own[click] = cast
+            addTypes(ownTypes, cast.types)
+            if not cast.self then        -- what only works on you does nothing on another's square
+                clicks[click] = cast
+                addTypes(types, cast.types)
+            end
+        end
+    end
+    return { clicks = clicks, own = own, types = types, ownTypes = ownTypes, casts = casts, order = order, auto = auto }
+end
+
+-- Where each type's icon sits: on the half whose mouse button removes it. Magic and curses lean left, poisons and
+-- diseases right, unless only the other button removes them.
+local HOME = { Magic = { "LEFT", "TOP" }, Curse = { "LEFT", "BOTTOM" },
+               Poison = { "RIGHT", "TOP" }, Disease = { "RIGHT", "BOTTOM" } }
+local BUTTON_CLICKS = { LEFT = { "left", "shiftLeft", "ctrlLeft" }, RIGHT = { "right", "shiftRight", "ctrlRight" } }
+
+local function removes(clicks, side, dispelType)
+    for _, click in ipairs(BUTTON_CLICKS[side]) do
+        for _, t in ipairs(clicks[click] and clicks[click].types or {}) do
+            if t == dispelType then return true end
+        end
+    end
+    return false
+end
+
+-- { [type] = "TOPLEFT" ... }, no two alike
+function Spells.Corners(clicks)
+    local corners, taken = {}, {}
+    -- the types a click removes choose their places first
+    local first, rest = {}, {}
+    for _, dispelType in ipairs(Spells.TYPES) do
+        local list = (removes(clicks, "LEFT", dispelType) or removes(clicks, "RIGHT", dispelType)) and first or rest
+        list[#list + 1] = dispelType
+    end
+    for _, dispelType in ipairs(rest) do first[#first + 1] = dispelType end
+    for _, dispelType in ipairs(first) do
+        local side, row = HOME[dispelType][1], HOME[dispelType][2]
+        local other = side == "LEFT" and "RIGHT" or "LEFT"
+        if not removes(clicks, side, dispelType) and removes(clicks, other, dispelType) then side, other = other, side end
+        local otherRow = row == "TOP" and "BOTTOM" or "TOP"
+        for _, corner in ipairs({ row .. side, otherRow .. side, row .. other, otherRow .. other }) do
+            if not taken[corner] then
+                corners[dispelType], taken[corner] = corner, true
+                break
+            end
+        end
+    end
+    return corners
 end
 
 local CLICK_ATTRIBUTES = {

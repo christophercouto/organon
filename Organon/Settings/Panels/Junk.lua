@@ -79,13 +79,6 @@ previews.white = P.New(function(canvas)
     return slots(canvas, "s", 4, { THREE[1], { icon = "INV_Misc_Rune_01", price = "3s" }, armed({ icon = "INV_Misc_Rune_02", price = "5s" }) }) + 4
 end)
 
-previews.loot = P.New(function(canvas)
-    local cloak = { icon = "INV_Misc_Cape_01", price = "12c", armed = ns.db.junk.destroyForLoot == true }
-    local y = slots(canvas, "s", 4, { cloak, THREE[2], THREE[3] })
-    canvas:Text("chat", ns.db.junk.destroyForLoot and "|cff4fb3ffOrganon|r: " .. string.format(L["Deleted %s to make room."], L["Frayed Cloak"]) or "", 0, y + 6, "small", { 1, 1, 1 })
-    return y + 24
-end)
-
 previews.oneClick = P.New(function(canvas)
     local quality = ns.db.junk.oneClickQuality or 0
     return slots(canvas, "s", 4, { THREE[1], { icon = "INV_Misc_Rune_01", price = "1s 20c", armed = quality < 1 },
@@ -211,7 +204,7 @@ ns.SettingsUI.AddPage(L["Make Room Overlay"], function(content)
     stack:Checkbox(L["Include White Items"],
         function() return ns.db.junk.includeWhite == true end,
         function(value) ns.db.junk.includeWhite = value; ns.JunkWindow.Refresh() end, on, {
-            desc = L["Lists every white item in your bags, not only the ones on the Marked for Vendor list. With `Automatically Destroy Least Valuable Item When Bags Are Full` on, looting can then destroy a white item too. Green items are listed only from the Marked for Vendor list."],
+            desc = L["Lists every white item in your bags, not only the ones on the Marked for Vendor list. Green items are listed only from the Marked for Vendor list."],
             default = L["Off"], needs = needsWindow, isDisabled = off, preview = previews.white,
         })
     stack:Checkbox(L["Use Auctionator Prices"],
@@ -232,12 +225,6 @@ ns.SettingsUI.AddPage(L["Make Room Overlay"], function(content)
         function(value) ns.db.junk.oneClickQuality = value; ns.JunkWindow.Refresh() end, on, {
             desc = L["Which items in the overlay a single Ctrl + Left Click deletes. Any other item turns red on the first click and is deleted by a second one within 4 seconds. Green items are in the overlay only if they are on the Marked for Vendor list."],
             default = L["Grey Items"], needs = needsWindow, isDisabled = off, preview = previews.oneClick,
-        })
-    stack:Checkbox(L["Automatically Destroy Least Valuable Item When Bags Are Full"],
-        function() return ns.db.junk.destroyForLoot == true end,
-        function(value) ns.db.junk.destroyForLoot = value end, on, {
-            desc = L["With your bags full, clicking an item in the loot window destroys your least valuable grey or white stack, without asking, so there is room for the loot. This happens only out of combat, and only if that stack is worth less than the loot. A destroyed stack can't be bought back. Green items and items on the Marked for Keepsake list are never destroyed this way."],
-            default = L["Off"], needs = needsWindow, isDisabled = off, preview = previews.loot, wrap = true,
         })
 
     -- Greyed out, with the reason, while there is no interface to match

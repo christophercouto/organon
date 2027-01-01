@@ -51,6 +51,21 @@ assert(plan.own.ctrlRight.value == "Stoneform" and plan.own.ctrlLeft.value == "i
 assert(plan.ownTypes.Magic and plan.ownTypes.Poison)
 assert(not plan.clicks.ctrlLeft)
 
+-- the player's own choice wins, "none" empties a click, and the icons follow the button that removes them
+local book = { Cleanse = { { id = 4987 } }, Purify = { { id = 1152 } } }
+plan = Spells.Plan(world("PALADIN", book), { left = "purify", right = "cleanse" })
+assert(plan.clicks.left.value == "Purify" and plan.clicks.right.value == "Cleanse")
+assert(Spells.Corners(plan.clicks).Magic == "TOPRIGHT", "only the right button removes magic now")
+plan = Spells.Plan(world("PALADIN", book), { left = "none" })
+assert(not plan.clicks.left and plan.auto.left == "cleanse")
+assert(not plan.types.Magic and plan.types.Poison)
+plan = Spells.Plan(world("SHAMAN", { ["Cure Poison"] = { { id = 526 } }, ["Cure Disease"] = { { id = 2870 } } }))
+local corners = Spells.Corners(plan.clicks)
+assert(corners.Poison:find("LEFT") and corners.Disease:find("RIGHT"))
+-- a potion put on a plain click still works only on yourself
+plan = Spells.Plan(world("WARRIOR", {}, { [9030] = 1 }), { left = "restorative" })
+assert(plan.own.left and not plan.clicks.left and not next(plan.types))
+
 -- an unused click is set to nothing, so Shift+click can't fall back to the plain spell
 local set = Spells.Attributes({ left = { kind = "spell", value = "Cleanse" } })
 assert(set["type1"] == "spell" and set["spell1"] == "Cleanse" and set["shift-type1"] == "" and set["type2"] == "")
@@ -114,7 +129,14 @@ senv.UnitClass = function() return "Shaman", "SHAMAN" end
 senv.InCombatLockdown = function() return false end
 senv.UnitExists = function() return false end
 senv.RegisterStateDriver, senv.UnregisterStateDriver = function() end, function() end
-senv.Enum, senv.C_Spell, senv.C_Item, senv.C_SpellBook = env.Enum, env.C_Spell, env.C_Item, env.C_SpellBook
+senv.Enum, senv.C_Spell, senv.C_Item = env.Enum, env.C_Spell, env.C_Item
+senv.C_SpellBook = {
+    GetNumSpellBookSkillLines = env.C_SpellBook.GetNumSpellBookSkillLines,
+    GetSpellBookSkillLineInfo = function() return { itemIndexOffset = 0, numSpellBookItems = 2 } end,
+    GetSpellBookItemInfo = function(slot)
+        return slot == 1 and { itemType = 1, name = "Cure Poison", spellID = 526 } or { itemType = 1, name = "Cure Disease", spellID = 2870 }
+    end,
+}
 local scre = senv.CreateFrame
 senv.CreateFrame = function(kind, name, parent, template)
     local frame = scre(kind, name, parent, template)
@@ -131,6 +153,11 @@ Helpers.fire(senv, "ADDON_LOADED", "OrganonAkos")
 sns.Block.SetEnabled(true)
 assert(sns.Block.squares[1].corners.Poison == "TOPLEFT" and sns.Block.squares[1].corners.Disease == "BOTTOMRIGHT")
 
+ns.Block.SetClick("right", "dispelMagic")
+assert(party.attributes.spell2 == "Dispel Magic")
+ns.Block.SetClick("right", nil)
+assert(party.attributes.type2 == "")
+
 state.combat = true
 ns.Block.SetEnabled(false)
 assert(state.drivers[party], "nothing changes in combat")
@@ -139,3 +166,20 @@ Helpers.fire(env, "PLAYER_REGEN_ENABLED")
 assert(not state.drivers[party], "applied once the fight is over")
 
 print("akos: ok")
+
+-- the settings page builds, and every click's list offers what the character has
+local rows, picked = {}, {}
+local cre = env.CreateFrame
+env.CreateFrame = function(kind, name, parent, template)
+    local frame = cre(kind, name, parent, template)
+    if kind == "DropdownButton" then
+        rawset(frame, "SetupMenu", function(_, fn) rows[#rows + 1] = fn end)
+    end
+    return frame
+end
+env.Settings = { RegisterCanvasLayoutCategory = function(c) return c end, RegisterAddOnCategory = function() end }
+ns.Options.Register()
+assert(#rows == 8)
+rows[1](nil, { CreateRadio = function(_, label) picked[#picked + 1] = label end })
+assert(picked[1] == "Automatic (Dispel Magic)" and picked[2] == "Nothing" and picked[3] == "Dispel Magic")
+print("akos settings: ok")

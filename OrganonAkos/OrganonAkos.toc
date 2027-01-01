@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Organon: Akos (Debuff Removal)
-## Notes: One square per group member that lights when you can remove their debuff, and casts on click. Works alone.
+## Notes: A frame for each group member, showing an icon for each debuff you can remove. Click it to cast. Works alone.
 ## Author: Christopher
 ## Version: 0.1.0
 ## IconTexture: Interface\AddOns\OrganonAkos\Media\logo.tga

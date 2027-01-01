@@ -10,14 +10,8 @@ ns.Block = Block
 
 local SIZE, GAP, ICON, PER_ROW = 72, 4, 30, 5
 local DEFAULT = { point = "CENTER", x = -420, y = 0 }
--- left half = left click, right half = right click
-local CORNER = {
-    Magic = { "TOPLEFT", 4, -16 }, Curse = { "BOTTOMLEFT", 4, 4 },
-    Poison = { "TOPRIGHT", -4, -16 }, Disease = { "BOTTOMRIGHT", -4, 4 },
-}
-
--- a shaman cures poison with the left click and disease with the right, so there the poison sits on the left
-local CLASS_CORNER = { SHAMAN = { Poison = { "TOPLEFT", 4, -16 } } }
+-- how far an icon sits in from its corner
+local INSET = { TOPLEFT = { 4, -16 }, BOTTOMLEFT = { 4, 4 }, TOPRIGHT = { -4, -16 }, BOTTOMRIGHT = { -4, 4 } }
 
 local anchor, layoutName
 local squares = {}
@@ -96,16 +90,12 @@ local function addAuras(square)
     container:SetAllPoints(square)
     container:SetUnit(square.unit)
     square.container = container
-    square.corners = {}
+    square.buttons, square.corners = {}, {}
     for _, dispelType in ipairs(Spells.TYPES) do
-        local button = container:AddAuraSlot(dispelType, "HARMFUL", {
+        square.buttons[dispelType] = container:AddAuraSlot(dispelType, "HARMFUL", {
             candidateFilters = { includeDispelTypes = { [dispelType] = true } },
             initializeFrame = function(b) decorate(b, dispelType) end,
         })
-        local _, class = UnitClass("player")
-        local corner = CLASS_CORNER[class] and CLASS_CORNER[class][dispelType] or CORNER[dispelType]
-        button:SetPoint(corner[1], square, corner[1], corner[2], corner[3])
-        square.corners[dispelType] = corner[1]
     end
     for key, filter in pairs(LOUD) do
         local options = { candidateFilters = { includeDispelTypes = {} }, initializeFrame = function(b) glow(b, square) end }
@@ -144,6 +134,34 @@ local function paintName(square)
     if ok and color then square.fill:SetVertexColor(color.r * 0.5, color.g * 0.5, color.b * 0.5) end
 end
 
+-- the game can refuse this while auras are secret; the icon then keeps its place until the next change
+local function arrange(square, corners)
+    for dispelType, button in pairs(square.buttons) do
+        local corner = corners[dispelType]
+        if square.corners[dispelType] ~= corner then
+            local ok = pcall(function()
+                button:ClearAllPoints()
+                button:SetPoint(corner, square, corner, INSET[corner][1], INSET[corner][2])
+            end)
+            if ok then square.corners[dispelType] = corner end
+        end
+    end
+end
+
+-- what this character's clicks are now, with the player's choices
+function Block.Plan()
+    local character = world()
+    return Spells.Plan(character, ns.db.clicks[character.class]), character.class
+end
+
+-- key: a cast of the plan, "none", or nil for automatic
+function Block.SetClick(click, key)
+    local _, class = UnitClass("player")
+    ns.db.clicks[class] = ns.db.clicks[class] or {}
+    ns.db.clicks[class][click] = key
+    Block.Apply()
+end
+
 -- the squares of a party and of a raid are separate, so changing between them in a fight needs nothing from us
 local function build()
     anchor = CreateFrame("Frame", "OrganonAkosBlock", UIParent)
@@ -177,7 +195,7 @@ function Block.Apply()
     if InCombatLockdown() then pending = true return end
     pending = false
     if not anchor then build(); applyPosition() end
-    local plan = Spells.Plan(world())
+    local plan = Block.Plan()
     Block.plan = plan
     local on = ns.db.enabled and lights(plan)
     for _, square in ipairs(squares) do
@@ -203,6 +221,7 @@ function Block.Apply()
         else
             square:Hide()
         end
+        arrange(square, Spells.Corners(own and plan.own or plan.clicks))
         paintName(square)
     end
 end
