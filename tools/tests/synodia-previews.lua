@@ -4,7 +4,7 @@ do
     local env, ns, organon = Helpers.load("OrganonSynodia", { with = "Organon" })
     Helpers.fire(env, "ADDON_LOADED", "Organon")
     Helpers.fire(env, "ADDON_LOADED", "OrganonSynodia")
-    ns.db.gearMenu = true
+    ns.db.gearMenu, ns.db.inlineFilter = true, true
     organon.SettingsWindow.Show("Filters")
 organon.SettingsWindow.BuildAll()
     local frame = organon.SettingsWindow.GetFrame()
@@ -18,7 +18,7 @@ end
 local env, ns, organon = Helpers.load("OrganonSynodia", { with = "Organon" })
 Helpers.fire(env, "ADDON_LOADED", "Organon")
 Helpers.fire(env, "ADDON_LOADED", "OrganonSynodia")
-ns.db.extendedWindow = true
+ns.db.extendedWindow, ns.db.filterToggles = true, true
 ns.Filters.SetGroup("hasTank", true)
 organon.SettingsWindow.Show("Filters")
 organon.SettingsWindow.BuildAll()

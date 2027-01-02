@@ -33,7 +33,8 @@ end
 
 organon.SettingsUI.Describe(L["Synodia"], L["Looking For Group: filters and more room for Blizzard's own window."])
 -- one page for each section of Options.lua
-local function addPage(id, name)
+local function addPage(id, name, description)
+    organon.SettingsUI.Describe(name, description)
     organon.SettingsUI.AddPage(name, function(content)
         local stack = organon.Widgets.Stack(content, { x = 8, y = -8 })
         for _, section in ipairs(ns.Options.Build()) do
@@ -43,8 +44,8 @@ local function addPage(id, name)
         end
     end, L["Synodia"])
 end
-addPage("window", L["Extended Window"])
-addPage("filters", L["Filters"])
-addPage("synthesis", L["Synthesis"])
+addPage("window", L["Extended Window"], L["Looking For Group: a wider window, with groups and players side by side."])
+addPage("filters", L["Filters"], L["Looking For Group: more filters for the Group Browser."])
+addPage("synthesis", L["Synthesis"], L["Appearance: match the interface addon you use."])
 
 function ns.OpenSettings() organon.SettingsWindow.Show(L["Extended Window"]) end

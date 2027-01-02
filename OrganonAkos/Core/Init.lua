@@ -1,7 +1,13 @@
--- Akos ("a remedy"): namespace and the game event bus. Runs on its own; it needs no other addon.
+-- Akos ("a remedy"): namespace and the game event bus. Runs on its own; with Organon its settings sit there.
 local ADDON_NAME, ns = ...
 
 ns.name = ADDON_NAME
+
+-- Organon, when it offers the pieces the settings page is built from (it loads first, see OptionalDeps)
+local organon = _G.Organon
+if type(organon) == "table" and organon.SettingsUI and organon.SettingsWindow and organon.Widgets and organon.Preview then
+    ns.organon = organon
+end
 
 function ns:Print(...)
     print("|cff4fb3ffAkos|r:", ...)

@@ -31,10 +31,13 @@ Previews.gear = P.New(function(canvas)
     return P.Menu(canvas, "gear", 4, { width = 220, rows = rows }) + 4
 end)
 
+local categoryHeader
+
 -- Extended window: the toggles that sit above the lists, one line for each group of them
 local ROLE_ICONS = { "groupfinder-icon-role-large-tank", "groupfinder-icon-role-large-heal", "groupfinder-icon-role-large-dps" }
 Previews.toggles = P.New(function(canvas)
     local F = ns.Filters
+    if not ns.db.filterToggles then return P.Hidden(canvas, "hidden", 0, 4, canvas.width, 84) + 4 end
     local lines = {
         { L["Open roles"], F.GetGroup("tankAvailable"), F.GetGroup("healerAvailable"), F.GetGroup("damageAvailable") },
         { L["Already has"], F.GetGroup("hasTank"), F.GetGroup("hasHealer") },
@@ -55,11 +58,16 @@ Previews.toggles = P.New(function(canvas)
     return 122
 end)
 
--- the Filter button in the band under the dropdowns, and the menu it opens (Groups, Players)
+-- the band above the list: Blizzard's Activity dropdown, beside it the Filter button, and the menu that opens
+-- (Groups, Players)
 Previews.inline = P.New(function(canvas)
     local F = ns.Filters
     local w, h = 118, 22
     local x = canvas.width - w - 8
+    canvas:Fill("inline.activity", 8, 4, x - 16, h, 0.05, 0.05, 0.05, 1)
+    canvas:Outline("inline.activityedge", 8, 4, x - 16, h, 0.35, 0.33, 0.30, 1)
+    canvas:Text("inline.activityarrow", "v", x - 16, 9, "small", { 1, 0.82, 0 }, "RIGHT")
+    if not ns.db.inlineFilter then return categoryHeader(canvas, "inline.list", 34, L["Groups"]) + 4 end
     canvas:Fill("inline.btn", x, 4, w, h, 0.10, 0.07, 0.04, 1)
     canvas:Outline("inline.btnedge", x, 4, w, h, 0.55, 0.40, 0.20, 1)
     local count = F.InlineCount()
@@ -74,30 +82,37 @@ Previews.inline = P.New(function(canvas)
     } }) + 4
 end)
 
--- the wider Group Browser: Blizzard's list of Groups on the left, the Players list on the right
-Previews.extended = P.New(function(canvas)
-    local gap = 6
-    local half = math.floor((canvas.width - gap) / 2)
-    local function pane(id, x, title)
-        canvas:Fill(id .. ".bg", x, 4, half, 112, 0.06, 0.04, 0.03, 1)
-        canvas:Outline(id .. ".edge", x, 4, half, 112, 0.35, 0.25, 0.12, 1)
-        canvas:Fill(id .. ".head", x + 3, 8, half - 6, 18, 0.24, 0.11, 0.04, 0.95)
-        canvas:Text(id .. ".title", title, x + 8, 11, "heading", { 1, 0.82, 0 })
-        for row = 0, 2 do
-            local y = 31 + row * 28
-            canvas:Fill(id .. ".row" .. row, x + 3, y, half - 6, 24, 0.10, 0.07, 0.05, 1)
-            canvas:Outline(id .. ".rowedge" .. row, x + 3, y, half - 6, 24, 0.28, 0.20, 0.10, 1)
-        end
+-- the wider Group Browser: Blizzard's list of Groups on one side, the Players list on the other
+local GAP = 6
+local function pane(canvas, id, x, w, title)
+    canvas:Fill(id .. ".bg", x, 4, w, 112, 0.06, 0.04, 0.03, 1)
+    canvas:Outline(id .. ".edge", x, 4, w, 112, 0.35, 0.25, 0.12, 1)
+    canvas:Fill(id .. ".head", x + 3, 8, w - 6, 18, 0.24, 0.11, 0.04, 0.95)
+    canvas:Text(id .. ".title", title, x + 8, 11, "heading", { 1, 0.82, 0 })
+    for row = 0, 2 do
+        local y = 31 + row * 28
+        canvas:Fill(id .. ".row" .. row, x + 3, y, w - 6, 24, 0.10, 0.07, 0.05, 1)
+        canvas:Outline(id .. ".rowedge" .. row, x + 3, y, w - 6, 24, 0.28, 0.20, 0.10, 1)
     end
+end
+Previews.sides = P.New(function(canvas)
+    local half = math.floor((canvas.width - GAP) / 2)
     local swapped = ns.ExtendedWindow.GroupsOnRight()
-    pane("ext.left", 0, swapped and L["Players"] or L["Groups"])
-    pane("ext.right", half + gap, swapped and L["Groups"] or L["Players"])
+    pane(canvas, "ext.left", 0, half, swapped and L["Players"] or L["Groups"])
+    pane(canvas, "ext.right", half + GAP, half, swapped and L["Groups"] or L["Players"])
+    return 120
+end)
+-- with the option off, Blizzard's own window: as narrow as one of the two, and one list
+Previews.extended = P.New(function(canvas)
+    if ns.Options.ExtendedOn() then return Previews.sides.draw(canvas) end
+    local half = math.floor((canvas.width - GAP) / 2)
+    pane(canvas, "stock", math.floor((canvas.width - half) / 2), half, L["Groups"])
     return 120
 end)
 
 -- a category header row of Blizzard's Group Browser ("Groups", "Players"): the brown bar, gold name, arrow and collapse
 -- dash. Returns the y under it.
-local function categoryHeader(canvas, id, y, name)
+function categoryHeader(canvas, id, y, name)
     local w, h = canvas.width, 24
     canvas:Fill(id .. ".bg", 0, y, w, h, 0.24, 0.11, 0.04, 0.95)
     canvas:Fill(id .. ".shine", 0, y, w, 1, 0.55, 0.36, 0.16, 1, "BORDER")

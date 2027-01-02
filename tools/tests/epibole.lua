@@ -29,6 +29,14 @@ local function client(saved)
     game.hooksecurefunc = function(name, fn) state.hooks[name] = fn end
     game.CompactUnitFrame_SetUnit = function() end
     game.ClearOverrideBindings = function() end
+    game.RegisterStateDriver = function(_, name, values) state.driver = name .. " " .. values end
+    game.UnregisterStateDriver = function() state.driver = nil end
+    state.events = {}
+    game.SecureStateDriverManager = {
+        IsEventRegistered = function(_, event) return state.events[event] == true end,
+        RegisterEvent = function(_, event) state.events[event] = true end,
+        UnregisterEvent = function(_, event) state.events[event] = nil end,
+    }
     game.SecureHandlerWrapScript = function(frame, script, header, body) state.wraps[frame] = state.wraps[frame] or {}; state.wraps[frame][script] = body end
     game.GetCursorInfo = function() end
     game.ClearCursor = function() end
@@ -94,6 +102,7 @@ do
     local bound, header_ = {}, {}
     function header_:SetBindingClick(_, key, name, click) bound[key] = { name, click } end
     function header_:ClearBindings() for key in pairs(bound) do bound[key] = nil end end
+    function header_:SetAttribute() end
     function header_:RunAttribute(name) setfenv(assert(loadstring("local self = ...; " .. header.attributes[name])), {})(header_) end
     local shared, a, b = { owner = header_ }, {}, {}
     local function run(script, frame) setfenv(assert(loadstring("local self = ...; " .. state.wraps[player][script])), shared)(frame) end
@@ -140,6 +149,71 @@ do
     ns.db.enabled = false
     H.Apply()
     assert(not next(player.attributes) and header.attributes.bind == "return", "off clears everything")
+end
+
+-- nameplates and characters in the world: bound by what is under the pointer, each spell only where it is of use
+do
+    local game, ns, state = client()
+    local B, H = ns.Bindings, ns.Casting
+    NAMES[585] = "Smite"
+    table.insert(BOOK, { spellID = 585, name = "Smite", itemType = 1 })
+    game.C_Spell.IsSpellHelpful = function(spell) return spell ~= "Smite" end
+    game.C_Spell.IsSpellHarmful = function(spell) return spell == "Smite" or spell == "Dispel Magic" end
+    local player = state.unitFrame("PlayerFrame")
+    ns.db.enabled = true
+    for id, key in pairs({ [9474] = "1", [585] = "2", [527] = "3", [139] = "SHIFT-BUTTON1" }) do B.SetKey(B.AddSpell(id, false), key) end
+    B.SetGlobal("target", "BUTTON1")
+    local header = game.OrganonEpiboleHeader
+    assert(state.driver == "world [@mouseover,harm] 2; [@mouseover,exists] 1; 0" and state.events.UPDATE_MOUSEOVER_UNIT, "the game watches the pointer")
+    -- run the secure code the way the game does, in the one environment the header has
+    local bound, shared, handle = {}, {}, {}
+    function handle:SetBindingClick(_, key, _, click) bound[key] = click end
+    function handle:ClearBindings() for key in pairs(bound) do bound[key] = nil end end
+    function handle:RunAttribute(name) setfenv(assert(loadstring("local self = ...; " .. header.attributes[name])), shared)(self) end
+    function handle:SetAttribute(name, value)
+        assert(name == "state-world")
+        setfenv(assert(loadstring("local self, stateid, newstate = ...; " .. header.attributes["_onstate-world"])), shared)(self, "world", value)
+    end
+    shared.owner = handle
+    local function run(script, frame) setfenv(assert(loadstring("local self = ...; " .. state.wraps[player][script])), shared)(frame) end
+    local function keys() local list = {} for key in pairs(bound) do list[#list + 1] = key end table.sort(list) return table.concat(list, " ") end
+    handle:SetAttribute("state-world", 1)
+    assert(keys() == "1 3 SHIFT-BUTTON1", "over a friend: " .. keys())
+    handle:SetAttribute("state-world", 2)
+    assert(keys() == "2 3", "over an enemy: " .. keys())
+    handle:SetAttribute("state-world", 0)
+    assert(keys() == "", "over nothing")
+    -- a unit frame has its own keys, whatever the game says is under the pointer, and hands over when left
+    run("OnEnter", player)
+    handle:SetAttribute("state-world", 1)
+    assert(keys() == "1 2 3", "on a frame: " .. keys())
+    run("OnLeave", player)
+    assert(keys() == "", "free once left")
+    handle:SetAttribute("state-world", 2)
+    assert(keys() == "2 3", "and the world has its turn again")
+    ns.db.enabled = false
+    H.Apply()
+    assert(state.driver == nil and not state.events.UPDATE_MOUSEOVER_UNIT and header.attributes["bind-1"] == "return", "off: nothing watched")
+    table.remove(BOOK)
+end
+
+-- one plan reads the spellbook once, however many bindings there are
+do
+    local game, ns = client()
+    local B = ns.Bindings
+    ns.db.enabled = true
+    for _, id in ipairs({ 9474, 139, 527 }) do B.AddSpell(id, false).key = tostring(id) end
+    local reads, lines = 0, game.C_SpellBook.GetNumSpellBookSkillLines
+    game.C_SpellBook.GetNumSpellBookSkillLines = function() reads = reads + 1; return lines() end
+    assert(B.Plan()["139"].value == "Renew" and reads == 1, "read " .. reads .. " times")
+    B.Ranks("Renew")
+    assert(reads == 2, "and read afresh outside a plan")
+    reads = 0
+    B.Together(function()
+        for _, entry in ipairs(B.Spells()) do B.Describe(entry) end
+        for _, id in ipairs(B.Globals()) do B.DescribeGlobal(id) end
+    end)
+    assert(reads == 1, "a redraw of the list reads it once, not " .. reads .. " times")
 end
 
 -- in combat nothing secure is touched; it is done when combat ends, frames that appeared included

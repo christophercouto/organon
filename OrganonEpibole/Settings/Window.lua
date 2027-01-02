@@ -63,7 +63,7 @@ local function fill(content)
         content.box:Refresh()
     end)
     describe(check, { title = title,
-        desc = L["While your pointer is on a unit frame, the keys and mouse buttons below cast on that unit, and your target stays as it is. Away from unit frames, the same keys do what they always do."],
+        desc = L["While your pointer is on a unit frame, a nameplate or a character in the world, the keys and mouse buttons below cast on that unit, and your target stays as it is. Away from units, the same keys do what they always do. On nameplates and characters, healing spells leave their keys alone over enemies, attacks leave theirs alone over friends, and plain left and right clicks stay as they are."],
         tip = L["Clicks set in Blizzard's own Click Cast Bindings come first."] })
     Kit.Label(content, "heading", title):SetPoint("LEFT", content, "TOPLEFT", 8, -19)
 

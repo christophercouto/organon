@@ -207,18 +207,22 @@ function Widgets.Slider(parent, min, max, step, get, set, format, enabled)
     return slider
 end
 
+-- the names of what is ticked, in words and as a list; Off when nothing is
+local function ticked(tokens, get)
+    local names = {}
+    for _, token in ipairs(tokens) do
+        if get(token.id) then names[#names + 1] = token.label end
+    end
+    return #names > 0 and table.concat(names, ", ") or L["Off"], names
+end
+
 -- A dropdown for a feature with options inside it: the closed box says Off, or
 -- names what is ticked; the menu holds an Off entry, a divider, and a tick for each option.
 --   tokens = { { id = "x", label = "...", info = { title, desc, preview } (optional, shown while the pointer is on it) }, ... }
 --   get(id) -> boolean, set(id, boolean), clear() switches everything off
 function Widgets.ToggleDropdown(parent, tokens, get, set, clear, enabled)
     local function summary()
-        local names = {}
-        for _, token in ipairs(tokens) do
-            if get(token.id) then names[#names + 1] = token.label end
-        end
-        if #names == 0 then return ns.L["Off"] end
-        local text = table.concat(names, ", ")
+        local text, names = ticked(tokens, get)
         if #text > 26 then text = string.format(ns.L["%d selected"], #names) end
         return text
     end
@@ -370,12 +374,13 @@ function Widgets.Stack(parent, options)
         if want ~= nil then self.rows[#self.rows + 1] = { get = get, set = set, default = want } end
     end
 
-    -- an option whose info says reload = true asks the player to reload once it is changed (the bar under the window)
-    local function reloadAfter(set, info)
-        if not (info and info.reload) then return set end
+    -- once an option is changed the Info Panel shows it (row) as it is now, and one whose info says reload = true asks
+    -- for a reload (the bar under the window)
+    local function applied(set, info, row)
         return function(...)
             set(...)
-            if ns.SettingsWindow and ns.SettingsWindow.NeedReload then ns.SettingsWindow.NeedReload() end
+            if info and info.reload then ns.SettingsWindow.NeedReload() end
+            if row then ns.SettingsWindow.SetInfo(row) else ns.SettingsWindow.InfoChanged() end
         end
     end
 
@@ -409,6 +414,7 @@ function Widgets.Stack(parent, options)
         if info then
             local copy = { title = text }
             for key, value in pairs(info) do copy[key] = value end
+            copy.path = ns.SettingsWindow.Selected() .. (self.sectionName and (" > " .. self.sectionName) or "")
             info = copy
         end
         watch(plate, info, plate)
@@ -452,6 +458,7 @@ function Widgets.Stack(parent, options)
             if control.Refresh then control:Refresh() end
             self:PaintLabel(control)
         end
+        ns.SettingsWindow.InfoChanged()
     end
 
     function stack:Row(text, value, info)
@@ -464,8 +471,9 @@ function Widgets.Stack(parent, options)
 
     function stack:Checkbox(text, get, set, enabled, info)
         local label, plate, row = beginRow(self, text, info)
-        local check = Widgets.Checkbox(self.parent, get, reloadAfter(set, info), enabled)
-        self:Track(get, reloadAfter(set, info), info)
+        if row then row.now = function() return get() and L["On"] or L["Off"] end end
+        local check = Widgets.Checkbox(self.parent, get, applied(set, info, row), enabled)
+        self:Track(get, applied(set, info), info)
         place(self, check, plate, row, label, enabled)
         -- a click anywhere on the row flips it
         plate:SetScript("OnMouseUp", function(_, button)
@@ -477,8 +485,14 @@ function Widgets.Stack(parent, options)
 
     function stack:Dropdown(text, items, get, set, enabled, info)
         local label, plate, row = beginRow(self, text, info)
-        local dropdown = Widgets.Dropdown(self.parent, items, get, reloadAfter(set, info), enabled)
-        self:Track(get, reloadAfter(set, info), info, items)
+        if row then
+            row.now = function()
+                for _, item in ipairs(items) do if item.id == get() then return item.label end end
+                return tostring(get())
+            end
+        end
+        local dropdown = Widgets.Dropdown(self.parent, items, get, applied(set, info, row), enabled)
+        self:Track(get, applied(set, info), info, items)
         place(self, dropdown, plate, row, label, enabled)
         endRow(self)
         return dropdown
@@ -486,7 +500,8 @@ function Widgets.Stack(parent, options)
 
     function stack:ToggleDropdown(text, tokens, get, set, clear, enabled, info)
         local label, plate, row = beginRow(self, text, info)
-        local dropdown = Widgets.ToggleDropdown(self.parent, tokens, get, reloadAfter(set, info), clear, enabled)
+        if row then row.now = function() return ticked(tokens, get) end end
+        local dropdown = Widgets.ToggleDropdown(self.parent, tokens, get, applied(set, info, row), applied(clear, info, row), enabled)
         place(self, dropdown, plate, row, label, enabled)
         endRow(self)
         return dropdown
@@ -494,8 +509,9 @@ function Widgets.Stack(parent, options)
 
     function stack:Slider(text, min, max, step, get, set, format, enabled, info)
         local label, plate, row = beginRow(self, text, info)
-        local slider = Widgets.Slider(self.parent, min, max, step, get, reloadAfter(set, info), format, enabled)
-        self:Track(get, reloadAfter(set, info), info)
+        if row then row.now = function() return string.format(format or "%.2f", get()) end end
+        local slider = Widgets.Slider(self.parent, min, max, step, get, applied(set, info, row), format, enabled)
+        self:Track(get, applied(set, info), info)
         place(self, slider, plate, row, label, enabled)
         endRow(self)
         return slider
@@ -585,6 +601,7 @@ function Widgets.Stack(parent, options)
             tab:SetScript("OnClick", function()
                 if ns.Sounds and ns.Sounds.Play then ns.Sounds.Play("click") end
                 set(item.id)
+                if info then ns.SettingsWindow.SetInfo(info) end
                 self:Refresh()
             end)
             watch(tab, info, nil)

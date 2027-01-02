@@ -39,6 +39,10 @@ function Lists.Ids(view)
         for id in pairs(s.incinerator.list) do ids[#ids + 1] = id end
     elseif view == "junk" or view == "keep" then
         for id, mark in pairs(s.marks) do if mark == view then ids[#ids + 1] = id end end
+        -- Baganator's Junk items are Marked for Vendor too, unless the item is on one of our own lists
+        if view == "junk" and ns.JunkBaganator then
+            for _, id in ipairs(ns.JunkBaganator.Ids()) do if s.marks[id] == nil then ids[#ids + 1] = id end end
+        end
     end
     table.sort(ids, function(a, b)
         local x, y = Lists.Name(a), Lists.Name(b)
@@ -46,6 +50,21 @@ function Lists.Ids(view)
         return a < b
     end)
     return ids
+end
+
+-- shown on the list because Baganator has it, so only Baganator can take it off
+function Lists.FromBaganator(view, id)
+    local s = settings()
+    return view == "junk" and s ~= nil and s.marks[id] == nil and ns.JunkBaganator ~= nil and ns.JunkBaganator.Has(id)
+end
+
+-- how many items Clear List would take off
+function Lists.Removable(view)
+    local n = 0
+    for _, id in ipairs(Lists.Ids(view)) do
+        if not Lists.FromBaganator(view, id) then n = n + 1 end
+    end
+    return n
 end
 
 function Lists.Remove(view, id)
@@ -120,4 +139,17 @@ end
 
 function Lists.Clear(view)
     for _, id in ipairs(Lists.Ids(view)) do Lists.Remove(view, id) end
+end
+
+-- Clear List asks first: every item leaves that list at once
+function Lists.AskClear(view, done)
+    if Lists.Removable(view) == 0 or not (StaticPopup_Show and _G.StaticPopupDialogs) then return end
+    StaticPopupDialogs["ORGANON_CLEAR_LIST"] = StaticPopupDialogs["ORGANON_CLEAR_LIST"] or {
+        text = L["Remove every item from the %s list?"],
+        button1 = L["Clear List"],
+        button2 = CANCEL or "Cancel",
+        OnAccept = function(_, data) Lists.Clear(data.view); if data.done then data.done() end end,
+        timeout = 0, whileDead = 1, hideOnEscape = 1,
+    }
+    StaticPopup_Show("ORGANON_CLEAR_LIST", Lists.Label(view), nil, { view = view, done = done })
 end

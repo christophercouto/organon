@@ -12,6 +12,24 @@ end
 env.Menu = { ModifyMenu = function() end }
 env.LFGBrowseUtil_SortSearchResults = function() end
 env.LFGBrowseSearchEntry_Init = function() end
+env.ZONE_COLON = "Zone:"
+env.tContains = function(list, value) for _, v in ipairs(list) do if v == value then return true end end return false end
+-- Blizzard's row tooltip: it sets its own size every time it is filled
+local tip = { w = 0, h = 0 }
+function tip.SetWidth(_, w) tip.w = w end
+function tip.SetHeight(_, h) tip.h = h end
+function tip.GetWidth() return tip.w end
+function tip.GetHeight() return tip.h end
+function tip.CreateFontString()
+    assert(not tip.zone, "one line, reused")
+    local line = { SetPoint = function() end, GetWidth = function(self) return 8 * #self.text end, GetHeight = function() return 12 end }
+    function line:SetText(text) self.text = text end
+    function line:Show() self.shown = true end
+    function line:Hide() self.shown = false end
+    tip.zone = line
+    return line
+end
+env.LFGBrowseSearchEntryTooltip_UpdateAndShow = function(tooltip) tooltip:SetWidth(200); tooltip:SetHeight(100) end
 env.TreeDataProviderConstants = { DoInvalidation = true }
 env.ScrollBoxConstants = { RetainScrollPosition = true }
 env.CreateTreeDataProvider = function()
@@ -140,6 +158,27 @@ assert(table.concat(ns.GearMenu.playerIds, ",") == "11,12,13", "the Players are 
 browse.UpdateResults()
 local second = lists.OrganonSynodiaPlayersScrollBox
 assert(rawget(second, "provider") and #second.provider.nodes == 1 and #second.provider.nodes[1].children == 3, "the second list shows the 3 Players under one header")
+-- a player's tooltip also names their zone; a group's stays Blizzard's, and so does one without a zone
+local zones = { [11] = "Westfall", [12] = "" }
+local reads = 0
+env.C_LFGList.GetSearchResultLeaderInfo = function(id) reads = reads + 1; return { areaName = zones[id] } end
+local function hover(id) env.LFGBrowseSearchEntryTooltip_UpdateAndShow(tip, id) end
+hover(1)
+assert(tip.zone == nil and tip.h == 100, "a group: nothing added")
+for _ = 1, 2 do
+    hover(11)
+    assert(tip.zone.shown and tip.zone.text == "Zone: |cffffffffWestfall|r" and tip.h == 120, "the zone, with room for it")
+end
+assert(tip.w == 8 * #tip.zone.text + 22, "wide enough for the zone")
+for _, id in ipairs({ 1, 12, 13 }) do
+    hover(id)
+    assert(not tip.zone.shown and tip.h == 100 and tip.w == 200, "no zone left over")
+end
+env.C_ChatInfo = { InChatMessagingLockdown = function() return true end }
+reads = 0
+hover(11)
+assert(reads == 0 and not tip.zone.shown, "where the details are secret nothing is read")
+env.C_ChatInfo = nil
 browse.searching = true
 browse.UpdateResults()
 assert(rawget(second, "provider") == nil, "while searching the Players list is empty")

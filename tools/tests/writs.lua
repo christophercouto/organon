@@ -68,4 +68,13 @@ other.C_Item = { GetItemNameByID = function(id) return id == 4252 and "Omoplatas
 local item = pt.Writs.Item("Escritura do Artífice: Omoplatas de Couro Escuro")
 assert(item == "Omoplatas de Couro Escuro" and pt.Writs.Resolve(item) == 4252, "Portuguese writ")
 assert(pt.Writs.Item("Libranza del artesano: Sobrehombros de cuero oscuro") == "Sobrehombros de cuero oscuro", "Spanish writ")
+-- once every writ has its name, an item that is none of them costs nothing more
+do
+    local game, own = Helpers.load("Organon", { locale = "ptBR" })
+    local asked = 0
+    game.C_Item = { GetItemNameByID = function(id) asked = asked + 1 return "Item " .. id end }
+    assert(not own.Writs.Resolve("Nada") and asked == 150, "the first miss asks for every writ's name")
+    asked = 0
+    assert(not own.Writs.Resolve("Nada") and not own.Writs.Resolve("Outra") and asked == 0, "later misses ask nothing")
+end
 print("PASS: writs in other languages")

@@ -1,5 +1,6 @@
 -- Organon: the Sync Action Bars recap. After a talent switch it lists the buttons that were replaced or taken off:
--- where each one was, what it held and what it holds now.
+-- where each one was, what it held and what it holds now,
+-- the spells that are on none of the bars, not in a macro either, and the macros that name a spell not learned.
 local _, ns = ...
 local L = ns.L
 
@@ -26,6 +27,7 @@ end
 
 local frame, list
 local pool, used = {}, 0
+local spells, listed = {}, 0          -- rows with one icon and one name
 
 local function icon(row, x)
     local art = row:CreateTexture(nil, "ARTWORK")
@@ -94,6 +96,27 @@ local function addRows(changes, y)
     return y
 end
 
+local function addSpells(names, y)
+    for _, spell in ipairs(names) do
+        listed = listed + 1
+        local row = spells[listed]
+        if not row then
+            row = ns.Theme.RowPlate(list)
+            row:SetHeight(ROW)
+            row.icon, row.name = icon(row, WHERE_X), label(row, "body", WHERE_X + ICON + 6, WIDTH - ICON - 2 * MARGIN - 40)
+            spells[listed] = row
+        end
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", list, "TOPLEFT", 0, y)
+        row:SetPoint("TOPRIGHT", list, "TOPRIGHT", 0, y)
+        row.icon:SetTexture(spell.icon)
+        row.name:SetText(spell.name)
+        row:Show()
+        y = y - ROW
+    end
+    return y
+end
+
 local function build()
     frame = ns.Skin.CreateFrame("panel", "OrganonActionBarRecap", UIParent)
     if type(frame.Inset) == "table" then frame.Inset:Hide() end
@@ -125,18 +148,25 @@ local function build()
 end
 
 -- changes = { { slot, was = { name, icon }, now = the same or nil, gone = true when it is on none of the bars now } }
-function Recap.Show(changes)
-    if #changes == 0 or not ns.db.convenience.syncRecap then return end
+-- missing, macros = { { name, icon } }
+function Recap.Show(changes, missing, macros)
+    missing, macros = missing or {}, macros or {}
+    if (#changes == 0 and #missing == 0 and #macros == 0) or not ns.db.convenience.syncRecap then return end
     if not frame then build() end
     for _, row in ipairs(pool) do row:Hide() end
+    for _, row in ipairs(spells) do row:Hide() end
     if list.removed then list.removed:Hide() end
     if list.changed then list.changed:Hide() end
-    used = 0
+    if list.missing then list.missing:Hide() end
+    if list.macros then list.macros:Hide() end
+    used, listed = 0, 0
     local removed, changed = {}, {}
     for _, change in ipairs(changes) do table.insert(change.gone and removed or changed, change) end
     local y = 0
     if #removed > 0 then y = addRows(removed, header("removed", L["No Longer on These Bars"], y)) - 8 end
-    if #changed > 0 then y = addRows(changed, header("changed", L["Changed, Still on Another Button"], y)) end
+    if #changed > 0 then y = addRows(changed, header("changed", L["Changed, Still on Another Button"], y)) - 8 end
+    if #missing > 0 then y = addSpells(missing, header("missing", L["In Your Spellbook, Not on Your Bars"], y)) - 8 end
+    if #macros > 0 then y = addSpells(macros, header("macros", L["Macros With Spells You Haven't Learned"], y)) end
     frame:SetSize(WIDTH, 84 + math.min(-y + 8, MOST * ROW + 76))
     frame:Show()
     list:Remeasure()

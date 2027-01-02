@@ -65,10 +65,23 @@ function Bindings.Spellbook()
     return groups
 end
 
+local shared       -- during one reading: { book, talents = { [group] = trees } }, so each is read once
+
+-- runs fn with the spellbook and the talents read at most once, however many bindings ask
+function Bindings.Together(fn)
+    if shared then return fn() end
+    shared = { talents = {} }
+    local ok, result = pcall(fn)
+    shared = nil
+    if not ok then error(result, 0) end
+    return result
+end
+
 -- every rank the player knows of the spell with this name
 function Bindings.Ranks(name)
     local ranks = {}
-    for _, group in ipairs(Bindings.Spellbook()) do
+    if shared then shared.book = shared.book or Bindings.Spellbook() end
+    for _, group in ipairs(shared and shared.book or Bindings.Spellbook()) do
         for _, spell in ipairs(group.spells) do
             if spell.name == name then ranks[#ranks + 1] = spell end
         end
@@ -122,8 +135,11 @@ local function readTalents(group)
 end
 function Bindings.Talents(group)
     if not (C_Traits and C_SpecializationInfo and C_SpecializationInfo.GetCombatConfigIDForSpecGroup) then return {} end
+    if shared and shared.talents[group] then return shared.talents[group] end
     local ok, trees = pcall(readTalents, group)
-    return ok and trees or {}
+    trees = ok and trees or {}
+    if shared then shared.talents[group] = trees end
+    return trees
 end
 
 -- what a talent group is called: the tree with the most points in it, or the game's own word when that says nothing
@@ -434,7 +450,7 @@ function Bindings.DescribeGlobal(id)
 end
 
 -- what every key does now: { [key] = { kind = "target" | "menu" | "spell" | "macro" | "trinket", value } }
-function Bindings.Plan()
+local function plan()
     local plan = {}
     local function put(action, first, second)
         if first then plan[first] = action end
@@ -464,3 +480,5 @@ function Bindings.Plan()
     end
     return plan
 end
+
+function Bindings.Plan() return Bindings.Together(plan) end

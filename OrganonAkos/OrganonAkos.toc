@@ -1,13 +1,21 @@
 ## Interface: 16001
 ## Title: Organon: Akos (Debuff Removal)
 ## Notes: A frame for each group member, showing an icon for each debuff you can remove. Click it to cast. Works alone.
+## Notes-ptBR: Um quadro para cada membro do grupo, com um ícone para cada penalidade que você pode remover. Clique para lançar. Funciona sozinho.
+## Notes-esMX: Un marco por cada miembro del grupo, con un icono por cada perjuicio que puedes eliminar. Haz clic para lanzar. Funciona solo.
 ## Author: Christopher
 ## Version: 0.1.0
 ## IconTexture: Interface\AddOns\OrganonAkos\Media\logo.tga
+## OptionalDeps: Organon, EllesmereUI, FlareUI
 ## SavedVariables: OrganonAkosDB
+## LoadSavedVariablesFirst: 1
 ## X-License: MIT
 
+Core\Language.lua
 Locales\enUS.lua
+Locales\ptBR.lua
+Locales\ptPT.lua
+Locales\esMX.lua
 Core\Init.lua
 Libs\LibEditMode\namespaced.lua
 Libs\LibEditMode\LibEditMode.lua
@@ -24,6 +32,10 @@ Libs\LibEditMode\widgets\slider.lua
 Libs\LibEditMode\widgets\colorpicker.lua
 Core\Database.lua
 Modules\Spells.lua
+Synthesis\Synthesis.lua
+Synthesis\EllesmereUI.lua
+Synthesis\FlareUI.lua
 Modules\Block.lua
 Settings\Options.lua
+Settings\OrganonPage.lua
 Core\Boot.lua

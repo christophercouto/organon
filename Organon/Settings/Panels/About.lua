@@ -55,7 +55,9 @@ local function locale(page)
         })
 end
 
+ns.SettingsUI.Describe(L["About"], L["Version, license and privacy information."])
 ns.SettingsUI.AddPage(L["About"], content, ns.SettingsUI.FOOTER)
+ns.SettingsUI.Describe(L["Locale"], L["Choose the language Organon is written in."])
 ns.SettingsUI.AddPage(L["Locale"], locale, ns.SettingsUI.FOOTER)
 
 function About.Show() ns.SettingsWindow.Show(L["About"]) end

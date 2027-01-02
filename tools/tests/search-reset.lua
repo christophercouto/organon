@@ -29,9 +29,9 @@ end
 
 -- names jump, and the menu marks where the list is
 Window.Show("Edit Mode")
-local list = scrolls[1]
+local list = scrolls[2]       -- the first is the Info Panel's
 local editMode = list.at
-assert(#scrolls == 1 and stacks["Make Room Overlay"] and stacks.Tooltips, "Organon's pages are one list")
+assert(#scrolls == 2 and stacks["Make Room Overlay"] and stacks.Tooltips, "Organon's pages are one list")
 assert(editMode > 0 and Window.Selected() == "Edit Mode", "Edit Mode jumps down the list")
 Window.Select("Action Bars")
 assert(list.at > 0 and list.at < editMode, "Action Bars is above it")

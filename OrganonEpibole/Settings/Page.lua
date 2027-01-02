@@ -224,7 +224,7 @@ end
 local function rowInfo(row)
     local desc
     if row.entry and row.entry.macro and not row.problem then
-        desc = L["Runs your macro while you point at a unit frame. Write [@mouseover] in the macro to have it act on that unit."]
+        desc = L["Runs your macro while you point at a unit. Write [@mouseover] in the macro to have it act on that unit."]
     elseif row.problem then
         desc = L["This binding does nothing with your current talents, so its key is free for another one. It works again when you change back."]
     elseif row.global then
@@ -469,7 +469,7 @@ function Page.Build(parent, x, y)
     shield:EnableMouse(true)
 
     box.rows = rows
-    function box:Refresh()
+    local function redraw(self)
         local y, used = 0, 0
         for i, section in ipairs(sections()) do
             local bar, open = bars[i] or newBar(box, section), not isFolded(section.id)
@@ -517,6 +517,7 @@ function Page.Build(parent, x, y)
         shield:SetShown(not on)
         if parent.Remeasure then parent:Remeasure() end
     end
+    function box:Refresh() Bindings.Together(function() redraw(self) end) end
     box:SetScript("OnHide", stop)
     view = box
     box:Refresh()

@@ -21,6 +21,19 @@ do
     assert(text:find("Point at any option to see what it does.", 1, true), "resting text is back")
     assert(not text:find("The version of Organon you are running.", 1, true), "the option's text is gone")
 
+    -- an option shows where it is, what it is set to, its default and what it needs; the value follows a change
+    ns.db.junk.enabled = true
+    ns.SettingsWindow.Show("Item Lists")
+    for _, entry in ipairs(ns.Widgets.index) do
+        if entry.title == "Include White Items" then entry.plate:RunScript("OnEnter") end
+    end
+    local function panel() return table.concat(Helpers.texts(frame), "\n") end
+    assert(panel():find("Make Room Overlay > Listed Items", 1, true), "where it is")
+    assert(panel():find("\nNow\nOff\nDefault\nOff\nNeeds\nMake Room Overlay\n", 1, true), "its table")
+    ns.db.junk.includeWhite = true
+    ns.SettingsWindow.InfoChanged()
+    assert(panel():find("\nNow\nOn\nDefault\nOff\n", 1, true), "the table follows the option")
+
     -- every page builds without an error
     for _, page in ipairs(ns.SettingsUI.GetPages()) do
         ns.SettingsWindow.Show(page.name)

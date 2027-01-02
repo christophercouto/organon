@@ -49,9 +49,9 @@ function Options.Build()
             check("extendedWindow", function() ns.ExtendedWindow.Start() end, {
                 id = "extendedWindow", label = L["Extended Window"], reload = true, preview = "extended",
                 desc = L["Makes the Looking For Group window wider on every tab. The Group Browser shows Groups and Players side by side, with Send Message and Group Invite at the top. Create Listing keeps its categories in view."],
-                tip = L["Every listing still shows only once. The rows, their tooltips and their right-click menu stay as they are."],
+                tip = L["Every listing still shows only once. The rows and their right-click menu stay as they are. A player's tooltip also shows their zone."],
             }),
-            { id = "groupsSide", kind = "dropdown", label = L["Groups List Side"], child = true, reload = true, preview = "extended",
+            { id = "groupsSide", kind = "dropdown", label = L["Groups List Side"], child = true, reload = true, preview = "sides",
                 items = { { id = "left", label = L["Left"] }, { id = "right", label = L["Right"] } }, default = "left",
                 get = function() return ns.db.groupsSide end,
                 set = function(value) ns.db.groupsSide = value end,

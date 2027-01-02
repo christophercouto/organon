@@ -76,7 +76,8 @@ function Inc.Pending()
     for bag = first, last do
         for slot = 1, (C_Container.GetContainerNumSlots(bag) or 0) do
             local info = C_Container.GetContainerItemInfo(bag, slot)
-            if info and c.list[info.itemID] and ns.JunkRules.GetMark(info.itemID) ~= "keep" then n = n + 1 end
+            if info and c.list[info.itemID] and ns.JunkRules.GetMark(info.itemID) ~= "keep"
+                and not ns.JunkRules.IsQuest(bag, slot, info.itemID) then n = n + 1 end
         end
     end
     return n
@@ -91,7 +92,8 @@ function Inc.Sweep()
     for bag = first, last do
         for slot = 1, (C_Container.GetContainerNumSlots(bag) or 0) do
             local info = C_Container.GetContainerItemInfo(bag, slot)
-            if info and not info.isLocked and c.list[info.itemID] and ns.JunkRules.GetMark(info.itemID) ~= "keep" then
+            if info and not info.isLocked and c.list[info.itemID] and ns.JunkRules.GetMark(info.itemID) ~= "keep"
+                and not ns.JunkRules.IsQuest(bag, slot, info.itemID) then
                 C_Container.PickupContainerItem(bag, slot)
                 local id = cursorItem()
                 if id == info.itemID then DeleteCursorItem() end

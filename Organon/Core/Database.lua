@@ -19,6 +19,9 @@ local DEFAULTS = {
         nudgeSlide = false,     -- Left, Right, Up and Down buttons that slide the frame flush to the next frame or the screen edge
         nudgeMirror = false,    -- the Mirror button
         syncRecap = true,       -- Sync Action Bars: list the buttons that changed after a talent switch
+        recapMissing = true,    -- the recap also lists the spells that are on none of the bars
+        spellbookMacros = false, -- a spell that a macro on the bars casts isn't marked as missing in the spellbook
+        spellbookMacrosOn = true, -- its tick in the spellbook's own menu, there while the option is on
     },
     tooltips = {          -- Tooltips: every option is off until the player turns it on
         waylaidCratesAll = false, -- Shift over a crate lists every item it takes
@@ -31,6 +34,7 @@ local DEFAULTS = {
         waylaidCrates = false,  -- hover a Waylaid Crate: the cheapest item to fill it, from Auctionator
     },
     actionBars = {},      -- Action Bars > Sync Action Bars: [player GUID] = that character's shared buttons; no entry means off
+    actionBarsBefore = {}, -- [player GUID] = { set, slots }: the buttons to put back once that talent set is active, after turning it off
     junk = {              -- the Make Room Overlay and the lists: off until the player turns it on
         enabled = false,
         appearance = "auto",  -- "auto" (match a loaded interface, see Synthesis/) or "blizzard"
@@ -52,6 +56,7 @@ local DEFAULTS = {
         showFreeSlots = true,  -- Edit Mode > Text: a "Bag slots free/total" line above the overlay
         keys = { auto = "off", junk = "off", keep = "off" }, -- the click that adds to each list: "ctrl-alt", ... or "off"
         autoVendor = false,   -- sell the Marked for Vendor items whenever a vendor window opens
+        baganator = false,    -- Share Junk Items with Baganator (Modules/Junk/Baganator.lua)
         marks = {},           -- [itemID] = "junk" | "keep", for every character
         incinerator = {
             list = {},          -- Marked for Destroy, [itemID] = true, for every character

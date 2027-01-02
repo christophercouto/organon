@@ -307,4 +307,237 @@ Helpers.fire(env, "UPDATE_MACROS")
 G.settle()
 G.switch(2)
 assert(G.at(2, 1) == G.macros[1], "then it carries over")
+
+-- what a macro casts: conditions, choices, sequences, ranks; not what it only shows or says
+G, ns, env = game()
+for name, words in pairs({ CAST = { "/zauber", "/cast" }, USE = { "/use" }, CASTSEQUENCE = { "/castsequence" }, CASTRANDOM = { "/castrandom" }, USERANDOM = { "/userandom" } }) do
+    for i, word in ipairs(words) do env["SLASH_" .. name .. i] = word end
+end
+local names = {}
+ns.BarMacros.Read("#showtooltip Shield\n/say Renew\n/cast [@mouseover,help] Flash Heal; [mod:alt]!Shadowform ; Smite\n/cast[mod] Fade\n/Zauber 300\n"
+    .. "/use 13\n/castsequence [combat] reset=10/target Mind Blast, Holy Fire\n/cast Heal( Rank 2 )\n/stopcasting", names)
+for _, name in ipairs({ "flash heal", "shadowform", "smite", "fade", "spell 300", "mind blast", "holy fire", "heal(rank 2)" }) do
+    assert(names[name], "casts " .. name)
+    names[name] = nil
+end
+names["13"] = nil
+assert(next(names) == nil, "and nothing else")
+
+-- a spellbook with two class spells in macros, one on a button and one nowhere
+local function bookGame()
+    G, ns, env = game()
+    for i, word in ipairs({ "/cast" }) do env["SLASH_CAST" .. i] = word end
+    env.Enum.SpellBookSkillLineIndex = { General = 1, Class = 2 }
+    G.book = { { "Dodge", 1 }, { "Smite", 2 }, { "Heal", 3, "Rank 3" }, { "Fade", 4 }, { "Renew", 5 }, { "Spirit", 6, passive = true } }
+    env.C_SpellBook = { GetNumSpellBookSkillLines = function() return 3 end,
+        GetSpellBookSkillLineInfo = function(line)
+            return ({ { itemIndexOffset = 0, numSpellBookItems = 1 }, { itemIndexOffset = 1, numSpellBookItems = 5 },
+                { itemIndexOffset = 1, numSpellBookItems = 5, offSpecID = 3 } })[line]
+        end,
+        IsSpellBookItemLooseFlyoutMember = function() return false end,
+        GetSpellBookItemInfo = function(i)
+            local b = G.book[i]
+            return { itemType = 1, name = b[1], actionID = b[2], spellID = b[2], subName = b[3], iconID = b[2], isPassive = b.passive == true }
+        end }
+    env.C_Spell.IsAutoAttackSpell = function() return false end
+    env.C_Spell.IsRangedAutoAttackSpell = function() return false end
+    env.ActionButtonUtil = { ActionBarActionStatus = { NotMissing = 1, MissingFromAllBars = 2 }, GetActionBarStatusForSpell = function(id)
+        for _, b in pairs(G.bars[G.set]) do if b[1] == "spell" and b[2] == id then return 1 end end
+        return 2
+    end }
+    G.macros = { { "Mouse", 1, "/cast [@mouseover] Smite" }, { "Low", 2, "/cast Heal(Rank 1)" } }
+    G.bars = { { { "macro", G.macros[1] }, { "macro", G.macros[2] }, { "spell", 4 } }, {} }
+    G.login()
+    G.shown = 0
+    ns.ActionBarRecap.Show = function(_, missing)
+        G.shown, G.missing = G.shown + 1, {}
+        for _, spell in ipairs(missing) do G.missing[#G.missing + 1] = spell.name end
+        G.missing = table.concat(G.missing, ",")
+    end
+end
+bookGame()
+ns.ActionBarSync.SetEnabled(true)
+G.answer("OnAccept")
+G.switch(2)
+assert(G.shown == 1 and G.missing == "Heal,Renew", "missing: a lower rank in a macro doesn't count, the rest do")
+G.switch(1) G.switch(2) G.switch(1)
+assert(G.shown == 2, "each set is told once")
+G.edit(1, nil)
+assert(G.shown == 2, "not while playing")
+G.switch(2)
+assert(G.shown == 3 and G.missing == "Smite,Heal,Renew", "told again when another one is missing")
+ns.db.convenience.recapMissing = false
+G.edit(3, nil)
+G.switch(1)
+assert(G.shown == 4 and G.missing == "", "the option off: only the buttons")
+
+-- the window names them
+G, ns, env = game()
+G.login()
+ns.ActionBarRecap.Show({}, { { name = "Renew", icon = 1 } })
+shown = table.concat(Helpers.texts(ns.ActionBarRecap.GetFrame()), "|")
+assert(shown:find("In Your Spellbook, Not on Your Bars", 1, true) and shown:find("Renew", 1, true), "the window lists the spell")
+
+-- Blizzard's spellbook: the glow stops and the tooltip names the macro, only with the option on
+bookGame()
+local glow, line = {}, { text = "" }
+env.SPELLBOOK_SPELL_NOT_ON_ACTION_BAR = "Not added"
+line.GetText = function() return line.text end
+line.SetText = function(_, text) line.text = text end
+env.GameTooltipTextLeft2 = line
+env.GameTooltip = { NumLines = function() return 2 end, Show = function() end }
+env.hooksecurefunc = function(object, name, after)
+    local original = object[name]
+    object[name] = function(...) original(...) after(...) end
+end
+env.SpellBookItemMixin = {
+    UpdateActionBarAnim = function(item) glow[item] = item.actionBarStatus == 2 end,
+    ShowSpellBookTooltip = function(item) line.text = item.actionBarStatus == 2 and "Not added" or "" end,
+}
+local option, tag, open
+env.Menu = { ModifyMenu = function(name, add)
+    tag = name
+    open = function() option = nil add(nil, { CreateCheckbox = function(_, label, get, toggle)
+        option = { label = label, get = get, toggle = toggle, SetTooltip = function(self, fill) self.fill = fill end }
+        return option
+    end }) end
+end }
+ns.SpellbookMacros.Start()
+open()
+assert(tag == "MENU_SPELL_BOOK_SETTINGS" and not option, "off: nothing in the spellbook's own menu")
+Helpers.fire(env, "ADDON_LOADED", "Blizzard_PlayerSpells")
+local entries = {}
+for i, b in ipairs(G.book) do
+    local item = { spellBookItemInfo = { name = b[1], subName = b[3] }, actionBarStatus = b[1] == "Fade" and 1 or 2 }
+    item.Button = { ActionBarHighlight = { Anim = { Stop = function() glow[item] = false end } } }
+    for name, run in pairs(env.SpellBookItemMixin) do item[name] = run end
+    entries[i], entries[b[1]] = item, item
+end
+env.PlayerSpellsFrame = { SpellBookFrame = { IsVisible = function() return true end, PagedSpellsFrame = { EnumerateFrames = function() return ipairs(entries) end } } }
+for _, item in ipairs(entries) do item:UpdateActionBarAnim() end
+entries.Smite:ShowSpellBookTooltip()
+assert(glow[entries.Smite] and line.text == "Not added", "off: as Blizzard has it")
+ns.db.convenience.spellbookMacros = true
+ns.SpellbookMacros.Refresh()
+open()
+assert(option.label == "Count Spells in Macros" and option.fill and option.get(), "on: in the menu, ticked")
+assert(not glow[entries.Smite] and glow[entries.Heal] and glow[entries.Renew] and not glow[entries.Fade], "on: the macro's spell doesn't glow")
+entries.Smite:ShowSpellBookTooltip()
+assert(line.text == "On your action bars in the macro Mouse", "and the tooltip names the macro")
+entries.Renew:ShowSpellBookTooltip()
+assert(line.text == "Not added", "a missing one is still called missing")
+G.macros[1][3] = "/cast Renew"
+Helpers.fire(env, "UPDATE_MACROS")
+G.settle()
+assert(glow[entries.Smite] and not glow[entries.Renew], "follows an edited macro")
+option.toggle()
+assert(glow[entries.Renew] and not option.get() and ns.db.convenience.spellbookMacros == true, "unticked there: as it was, and still in the menu")
+option.toggle()
+assert(not glow[entries.Renew], "ticked again")
+ns.db.convenience.spellbookMacros = false
+ns.SpellbookMacros.Refresh()
+open()
+assert(glow[entries.Renew] and not option, "the option off: as it was")
+-- the spellbook is read again only after the spells or the talent set change
+do
+    local G, ns, env = game()
+    G.bars = { { { "spell", 1 } }, { { "spell", 1 } } }
+    G.login()
+    ns.ActionBarSync.SetEnabled(true)
+    G.answer("OnAccept")
+    local reads, info = 0, env.C_SpellBook.GetSpellBookItemInfo
+    env.C_SpellBook.GetSpellBookItemInfo = function(i) reads = reads + 1 return info(i) end
+    G.edit(2, { "spell", 2 })
+    G.edit(3, { "spell", 3 })
+    assert(reads == 0, "bar changes alone read no spellbook")
+    Helpers.fire(env, "SPELLS_CHANGED")
+    G.settle()
+    assert(reads > 0, "new spells are read")
+end
+
+-- the copy of the other set's buttons: put back at once, or once that set is active; kept only if wanted
+for _, where in ipairs({ "there", "later", "keep" }) do
+    local G, ns, env = game()
+    G.known = { { [50] = true }, { [60] = true } }
+    local own = { { "spell", 60 }, { "item", 20 }, nil, { "macro", G.macros[1] } }
+    G.bars = { { { "spell", 1 }, { "spell", 2 }, { "spell", 3 } }, { own[1], own[2], nil, own[4] } }
+    G.login()
+    ns.ActionBarSync.SetEnabled(true)
+    G.answer("OnAccept")
+    G.switch(2)
+    assert(G.at(2, 2) == 2 and G.at(2, 3) == 3 and G.at(2, 4) == nil, "replaced")
+    G.edit(1, { "spell", 9 })
+    G.switch(1) G.switch(2)
+    if where == "later" then G.switch(1) end
+    ns.ActionBarSync.SetEnabled(false)
+    assert(G.popup and not ns.ActionBarSync.IsEnabled(), "off, and asks about the old buttons")
+    if where == "keep" then
+        G.popup = nil
+        G.switch(1) G.switch(2)
+        assert(G.at(2, 2) == 2 and next(ns.db.actionBarsBefore) == nil, "kept as they are")
+    else
+        if where == "there" then G.combat = true end
+        G.answer("OnAccept")
+        if where == "there" then
+            assert(G.at(2, 2) == 2, "not in combat")
+            G.combat = nil
+            Helpers.fire(env, "PLAYER_REGEN_ENABLED") G.settle()
+        else
+            assert(G.at(1, 2) == 2, "the chosen set isn't touched")
+            G.switch(2)
+        end
+        assert(G.at(2, 1) == 60 and G.at(2, 2) == 20 and G.at(2, 3) == nil and G.at(2, 4) == G.macros[1], "the old buttons are back: " .. where)
+        assert(next(ns.db.actionBarsBefore) == nil and not G.cursor, "once")
+        G.edit(2, nil)
+        G.switch(1) G.switch(2)
+        assert(G.at(2, 2) == nil and G.at(1, 2) == 2, "and nothing moves after that")
+    end
+end
+-- on and off again before anything was replaced: nothing to ask. Turned on again while the old ones wait: they are still the copy
+do
+    local G, ns = game()
+    G.bars = { { { "spell", 1 } }, { { "spell", 2 } } }
+    G.login()
+    ns.ActionBarSync.SetEnabled(true) G.answer("OnAccept")
+    ns.ActionBarSync.SetEnabled(false)
+    assert(not G.popup, "nothing replaced, nothing to ask")
+    ns.ActionBarSync.SetEnabled(true) G.answer("OnAccept")
+    G.switch(2) G.switch(1)
+    ns.ActionBarSync.SetEnabled(false) G.answer("OnAccept")
+    ns.ActionBarSync.SetEnabled(true) G.answer("OnAccept")
+    G.switch(2)
+    assert(G.at(2, 1) == 1, "shared again")
+    ns.ActionBarSync.SetEnabled(false) G.answer("OnAccept")
+    assert(G.at(2, 1) == 2, "the first copy")
+end
+
+-- macros that name a spell this set doesn't have
+do
+    local G, ns, env = game()
+    env.SLASH_CAST1 = "/cast"
+    G.known = { { [50] = true }, { [60] = true } }
+    G.macros = { { "Pen", 1, "/cast [@mouseover] Spell 60; Smite" }, { "Both", 2, "/cast [spec:1] Spell 50; [spec:2] Spell 60" },
+        { "Item", 3, "/cast Healthstone" }, { "Soon", 4, "/cast Not Learned(Rank 2)" }, { "Fine", 5, "/cast Spell 50(Rank 1)" } }
+    for i, m in ipairs(G.macros) do G.bars[1][i], G.bars[2][i] = { "macro", m }, { "macro", m } end
+    G.login()
+    local shown, list = 0, nil
+    ns.ActionBarRecap.Show = function(_, _, macros)
+        shown, list = shown + 1, {}
+        for _, m in ipairs(macros) do list[#list + 1] = m.name end
+        list = table.concat(list, ",")
+    end
+    ns.ActionBarSync.SetEnabled(true) G.answer("OnAccept")
+    G.switch(2)
+    assert(list == "Soon: Not Learned,Fine: Spell 50", "set 2: " .. tostring(list))
+    G.switch(1)
+    assert(list == "Pen: Spell 60,Soon: Not Learned", "set 1: " .. tostring(list))
+    G.switch(2) G.switch(1)
+    assert(shown == 2, "each set is told once")
+end
+G, ns, env = game()
+G.login()
+ns.ActionBarRecap.Show({}, {}, { { name = "Pen: Penance", icon = 1 } })
+shown = table.concat(Helpers.texts(ns.ActionBarRecap.GetFrame()), "|")
+assert(shown:find("Macros With Spells You Haven't Learned", 1, true) and shown:find("Pen: Penance", 1, true), "the window lists the macro")
+
 print("PASS: Sync Action Bars")

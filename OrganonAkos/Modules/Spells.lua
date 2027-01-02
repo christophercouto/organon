@@ -21,6 +21,8 @@ local SPELL = {
     cureDiseaseShaman = { id = 2870, types = { "Disease" } },
     removeLesserCurse = { id = 475, types = { "Curse" } },
     devourMagic = { id = 19505, types = { "Magic" }, pet = true },
+    purge = { id = 370, types = { "Magic" } },
+    tranquilizingShot = { id = 19801, types = { "Enrage" } },
 }
 
 -- each click takes the first of its list that the character knows; `light` of a spell means its own lowest rank
@@ -35,6 +37,9 @@ local CLICKS = {
     WARLOCK = { left = { "devourMagic" } },
 }
 
+-- what takes a buff off an enemy
+local ENEMY = { PRIEST = "dispelMagic", SHAMAN = "purge", WARLOCK = "devourMagic", HUNTER = "tranquilizingShot" }
+
 -- strongest first. The tier up to level 45 is left out: its item id is not confirmed.
 local ANTI_VENOM = { 19440, 6453, 6452 }
 
@@ -45,9 +50,9 @@ local SELF_ITEMS = {
     restorative = { id = 9030, types = { "Magic", "Curse", "Poison", "Disease" } },
 }
 local STONEFORM = { id = 20594, types = { "Poison", "Disease" } }
-local CURSE_BREAKING = "Curse Breaking"     -- id not confirmed, so found by its English name
+local SHATTER_CURSE = { id = 1299026, types = { "Curse" } }     -- the Orc racial, once called Curse Breaking
 local SELF_ORDER = {
-    ctrlLeft = { "curseBreaking", "purification", "restorative" },
+    ctrlLeft = { "shatterCurse", "purification", "restorative" },
     ctrlRight = { "stoneform", "jungle", "purification", "restorative" },
 }
 
@@ -103,8 +108,9 @@ local function available(world)
     if stoneform and #world.ranks(stoneform) > 0 then
         add("stoneform", { kind = "spell", value = stoneform, types = STONEFORM.types, self = true })
     end
-    if #world.ranks(CURSE_BREAKING) > 0 then
-        add("curseBreaking", { kind = "spell", value = CURSE_BREAKING, types = { "Curse" }, self = true })
+    local shatter = world.name(SHATTER_CURSE.id)
+    if shatter and #world.ranks(shatter) > 0 then
+        add("shatterCurse", { kind = "spell", value = shatter, types = SHATTER_CURSE.types, self = true })
     end
     for _, key in ipairs({ "jungle", "purification", "restorative" }) do
         local it = SELF_ITEMS[key]
@@ -164,6 +170,34 @@ function Spells.Plan(world, chosen)
         end
     end
     return { clicks = clicks, own = own, types = types, ownTypes = ownTypes, casts = casts, order = order, auto = auto }
+end
+
+Spells.TARGET_CLICKS = { "left", "shiftLeft", "right" }
+
+-- the target square, for your enemy target: { clicks, types = { Magic | Enrage }, casts, order, auto }
+function Spells.Enemy(world, chosen)
+    local casts, order, auto, clicks, types = {}, {}, {}, {}, {}
+    local key = ENEMY[world.class]
+    if key then
+        local name, spell, ranks = knownSpell(world, key)
+        if name then
+            casts[key], order[1], auto.left = { kind = "spell", value = name, types = spell.types }, key, key
+            if #ranks > 1 then
+                local light = key .. ":light"
+                casts[light], order[2], auto.shiftLeft = { kind = "spell", value = ranks[1].id, types = spell.types }, light, light
+            end
+        end
+    end
+    for _, click in ipairs(Spells.TARGET_CLICKS) do
+        local picked = auto[click]
+        if chosen and chosen[click] then picked = chosen[click] end
+        local cast = picked and casts[picked]
+        if cast then
+            clicks[click] = cast
+            addTypes(types, cast.types)
+        end
+    end
+    return { clicks = clicks, types = types, casts = casts, order = order, auto = auto }
 end
 
 -- Where each type's icon sits: on the half whose mouse button removes it. Magic and curses lean left, poisons and

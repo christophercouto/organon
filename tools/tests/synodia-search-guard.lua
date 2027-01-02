@@ -12,6 +12,9 @@ local function nextFrame() local due = later; later = {}; for _, fn in ipairs(du
 -- as Blizzard's code goes: the search is refused, then it starts waiting
 local function refused() Helpers.fire(env, "ADDON_ACTION_BLOCKED", "OrganonSynodia", "Search()"); browse.searching = true end
 refused(); nextFrame()
+assert(browse.searching == true and rebuilt == 0, "with every feature off, the window is left alone")
+ns.db.extendedWindow = true
+refused(); nextFrame()
 assert(browse.searching == false and rebuilt == 1 and browse.NoResultsFound.text == nil, "the last results are back")
 browse.totalResults = 0
 refused(); nextFrame()

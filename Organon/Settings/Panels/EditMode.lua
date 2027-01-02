@@ -42,8 +42,9 @@ local CENTER_H, CENTER_V = { { 12, 4, 1, 16 }, { 6, 9, 13, 6 } }, { { 4, 12, 16,
 local MIRROR = join({ { 12, 4, 1, 16 } }, head(8, 12, -1), head(16, 12, 1))
 local STEPS = { head(13, 12, -1), head(11, 12, 1), head(12, 13, nil, -1), head(12, 11, nil, 1) }
 
-local function boxes(canvas, y)
-    local x = math.floor(canvas.width / 2)
+-- left: how far to shift them, to make room for buttons on their right
+local function boxes(canvas, y, left)
+    local x = math.floor(canvas.width / 2) - (left or 0)
     for i, row in ipairs({ { L["X"], "-320" }, { L["Y"], "-180" } }) do
         local bx = x - 80 + (i - 1) * 82
         canvas:Text("label" .. i, row[1], bx, y + 5, "small", GOLD)
@@ -62,7 +63,14 @@ local nudgePreview = P.New(function(canvas)
     canvas:Fill("frame", x, 4, w, 40, 0.45, 0.38, 0.12, 0.8)
     canvas:Outline("frameline", x, 4, w, 40, 1, 0.82, 0.25, 1)
     canvas:Text("name", L["Player Frame"], x + w / 2, 18, "small", WHITE, "CENTER")
-    boxes(canvas, 56)
+    if ns.Positioning.OthersEnabled() then
+        boxes(canvas, 56, 26)
+        local bx = math.floor(canvas.width / 2) + 54   -- Undo and Reset
+        icon(canvas, "undo", bx, 54, {})
+        icon(canvas, "reset", bx + 26, 54, {})
+        canvas:Atlas("undoicon", "common-icon-undo", bx + 4, 58, 16, 16, "OVERLAY")
+        canvas:Atlas("reseticon", "UI-RefreshButton", bx + 30, 58, 16, 16, "OVERLAY")
+    end
     return 82
 end)
 local layoutPreview = P.New(function(canvas)
@@ -89,7 +97,7 @@ local linesPreview = P.New(function(canvas)
         canvas:Fill("frame" .. i, x, box[2], i == 1 and 150 or 100, 28, box[3], box[4], box[5], 0.9)
         canvas:Outline("frameline" .. i, x, box[2], i == 1 and 150 or 100, 28, i == 1 and 0.35 or 1, i == 1 and 0.72 or 0.82, i == 1 and 1 or 0.25, 1)
     end
-    canvas:Fill("line", x, 0, 1, 96, GOLD[1], GOLD[2], GOLD[3], 1, "OVERLAY")
+    if ns.Positioning.Option("nudgeLines") then canvas:Fill("line", x, 0, 1, 96, GOLD[1], GOLD[2], GOLD[3], 1, "OVERLAY") end
     return 96
 end)
 
@@ -104,22 +112,33 @@ local distancePreview = P.New(function(canvas)
     local x = math.floor((canvas.width - w) / 2)
     canvas:Fill("frame", x, 8, w, h, 0.18, 0.32, 0.38, 0.9)
     canvas:Outline("frameline", x, 8, w, h, 0.35, 0.72, 1, 1)
-    badge(canvas, "n", "24", x + w / 2, 9)
-    badge(canvas, "e", "310", x + w, 45)
-    badge(canvas, "s", "0", x + w / 2, 81)
-    badge(canvas, "w", "120", x, 45)
+    if ns.Positioning.Option("nudgeDistance") then
+        badge(canvas, "n", "24", x + w / 2, 9)
+        badge(canvas, "e", "310", x + w, 45)
+        badge(canvas, "s", "0", x + w / 2, 81)
+        badge(canvas, "w", "120", x, 45)
+    end
     return 90
 end)
-local centerPreview = P.New(function(canvas) iconRow(canvas, { CENTER_H, CENTER_V }, 10) return 44 end)
-local slidePreview = P.New(function(canvas) iconRow(canvas, SLIDE, 10) return 44 end)
-local mirrorPreview = P.New(function(canvas) iconRow(canvas, { MIRROR }, 10) return 44 end)
+-- the X and Y boxes, and under them the buttons an extra adds
+local function buttonsPreview(key, list)
+    return P.New(function(canvas)
+        boxes(canvas, 6)
+        if ns.Positioning.Option(key) then iconRow(canvas, list, 36) end
+        return 66
+    end)
+end
+local centerPreview = buttonsPreview("nudgeCenter", { CENTER_H, CENTER_V })
+local slidePreview = buttonsPreview("nudgeSlide", SLIDE)
+local mirrorPreview = buttonsPreview("nudgeMirror", { MIRROR })
 
+ns.SettingsUI.Describe(L["Edit Mode"], L["Place frames exactly in Edit Mode."])
 ns.SettingsUI.AddPage(L["Edit Mode"], function(content)
     local stack = ns.Widgets.Stack(content, { x = 8, y = -8 })
     local function nudgeOn() return ns.Positioning.OthersEnabled() end
     stack:Checkbox(L["Edit Mode Nudge"], nudgeOn,
         function(value) ns.db.convenience.editModeNudge = value end, true, {
-            desc = L["Adds positioning controls to the frame you select in Edit Mode, Blizzard's or another addon's:\n* X and Y in units from the center of the screen, where 0, 0 is the exact center\n* Arrow keys move the frame 1 unit, with Shift 10\n* The mouse wheel over the frame moves it 1 unit up or down, with Shift left or right\n* Undo takes back one move at a time\nWhile a frame is selected, the others are dimmed. The controls show only in Edit Mode. Organon's own frames always have these controls, also with this off."],
+            desc = L["Adds positioning controls to the frame you select in Edit Mode, Blizzard's or another addon's:\n* X and Y in units from the center of the screen, where 0, 0 is the exact center\n* Arrow keys move the frame 1 unit, with Shift 10\n* The mouse wheel over the frame moves it 1 unit up or down, with Shift left or right\n* Undo takes back one move at a time\n* Reset puts the frame back where it was when you opened Edit Mode\nWhile a frame is selected, the others are dimmed. The controls show only in Edit Mode. Organon's own frames always have these controls, also with this off."],
             tip = L["Open Edit Mode and select a frame."],
             default = L["Off"], preview = nudgePreview,
         })

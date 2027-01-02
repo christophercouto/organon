@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Organon: Epibole (Mouseover Casting)
-## Notes: Keys and mouse buttons that cast on the unit frame you point at. Works alone or beside Organon.
+## Notes: Keys and mouse buttons that cast on the unit you point at. Works alone or beside Organon.
 ## Notes-ptBR: Teclas e botões do mouse que lançam feitiços no quadro de unidade apontado. Funciona sozinho ou com o Organon.
 ## Notes-esMX: Teclas y botones del mouse que lanzan hechizos sobre el marco de unidad que señalas. Funciona solo o junto a Organon.
 ## Author: Christopher

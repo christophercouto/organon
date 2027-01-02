@@ -37,6 +37,7 @@ own.
 - **color item stats**: a color for each kind of stat on an item, so they are quicker to tell apart.
 - **sync action bars**: with dual specialization, both sets of talents keep the same action buttons. a recap lists what
   changed.
+- **count spells in macros**: the spellbook stops glowing a spell that a macro on your bars already casts.
 - **edit mode nudge**: exact positions for any frame that uses edit mode, blizzard's or another addon's.
 - **one settings window**: organon, synodía and epibolḗ in one place, in the manner of blizzard's own.
 
@@ -59,6 +60,7 @@ own.
 - if auctionator is loaded it can price by the last scan instead of the vendor.
 - if polestar or ellesmereui is already deleting junk, organon asks before it switches that off, so only one is at work. say
   no, and nothing changes. turning the overlay off puts theirs back.
+- with baganator: organon can be baganator's junk plugin, and what you drag into its junk category is marked for vendor.
 - it looks like blizzard's own. if you use ellesmereui or flareui, sýnthesis matches it to that: ellesmereui's item
   slots in your theme and font, or flareui's round slots with a bronze rim. to keep blizzard's look, set overlay
   appearance to blizzard. that takes a reload.
@@ -122,13 +124,25 @@ change a button with one set of talents, and the other has the change when you s
 </details>
 
 <details>
+<summary><b>count spells in macros</b></summary>
+
+blizzard's spellbook makes a spell glow while it isn't on your action bars, even when a macro on them casts it.
+
+- with this on, such a spell doesn't glow, and its tooltip names the macro.
+- the spellbook's own options menu gets the same tick, beside hide passives.
+- all the spells a macro can cast count, whatever its conditions. a macro that names a rank counts for that rank only.
+- the spellbook's search for "missing from action bar" still lists them.
+
+</details>
+
+<details>
 <summary><b>edit mode nudge</b></summary>
 
 select a frame in edit mode and the controls appear on it, or in a window you can move. the other frames dim meanwhile.
 
 - x and y in units, where 0, 0 is the exact center of the screen.
 - arrow keys move it 1 unit, shift 10. the mouse wheel moves it 1 unit up or down, with shift left or right.
-- undo, one move at a time.
+- undo, one move at a time. reset puts the frame back where it was when you opened edit mode.
 
 five extras, each its own option:
 
@@ -238,8 +252,8 @@ filter is on, and clears them.
 epicurus it was also the mind turned toward a thing, so as to grasp it directly. aristotle's word for that thing would be
 *tóde ti*: this one, here.
 
-point at a unit frame and press a key. the spell goes to whoever is under your pointer, and your target stays as it was.
-away from unit frames, the same keys do what they always do.
+point at a unit frame, a nameplate or a character in the world, and press a key. the spell goes to whoever is under your pointer, and your target stays as it was.
+away from them, the same keys do what they always do.
 
 - **one list**: every binding on one page, in the manner of blizzard's own key bindings. two keys for each.
 - **any unit frame**: your own, your target, party, raid and boss, blizzard's or another addon's.
@@ -271,7 +285,8 @@ key until you change back. a binding can also be kept to one set of talents.
   own when it isn't.
 - blizzard's own click cast bindings come first, if you have set any. run one click casting addon at a time.
 - bindings can't be changed in combat. the game doesn't allow it.
-- nameplates aren't supported.
+- on nameplates and characters, healing spells leave their keys alone over enemies, and attacks leave theirs alone over
+  friends. plain left and right clicks there stay the game's own.
 - settings are saved in `OrganonEpiboleDB`.
 
 ## organon: ákos
@@ -286,7 +301,8 @@ there, one for each kind, so two or more can show at once. a click casts the cur
 
 - **only what you can lift**: magic, curse, poison or disease, by the spells, items and racials you have.
 - **click to cure**: you needn't change your target.
-- **the ones that matter**: a bright edge when it takes away their control, or comes from a boss.
+- **the ones that matter**: a gold glow on the icon when it takes away their control, and a bright edge around the
+  square when it comes from a boss.
 
 <details>
 <summary><b>choosing your clicks</b></summary>
@@ -307,7 +323,6 @@ there, one for each kind, so two or more can show at once. a click casts the cur
   outside a group.
 - move the block in edit mode. members out of range fade.
 - the game itself decides what lights up, in a fight and out of it. new spells and items are taken up once the fight ends.
-- it speaks english only, for now.
 - settings are saved in `OrganonAkosDB`.
 
 ## install
@@ -319,7 +334,7 @@ copy the folders you want into `Interface\AddOns\`, inside your `_forever_` fold
 - `OrganonEpibole`: epibolḗ
 - `OrganonAkos`: ákos
 
-all but ákos speak english, portuguese (brazil or portugal) and latin american spanish, and follow the language of your game
+all four speak english, portuguese (brazil or portugal) and latin american spanish, and follow the language of your game
 unless you pick another in the settings.
 
 ## on principle

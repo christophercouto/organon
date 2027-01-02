@@ -1,5 +1,5 @@
 -- Organon: Edit Mode positioning controls, for the frame selected in Edit Mode:
---   X and Y boxes in units from the middle of the screen (0, 0 is the exact centre; right and up are positive), and Undo
+--   X and Y boxes in units from the middle of the screen (0, 0 is the exact centre; right and up are positive), Undo and Reset
 --   the arrow keys and the mouse wheel move the frame 1 unit (Shift: arrows 10, wheel sideways)
 --   options: slide to an edge, centre, Mirror, gaps to the frames around it, lines when it is aligned with something
 -- They sit on or beside the frame, or in a movable window (db.convenience.nudgeLayout).
@@ -187,6 +187,7 @@ local bar         -- the controls, once built
 local current     -- the frame being edited
 local track = {}  -- how it is moving: x, y now; restX, restY where it last stood still; moving; at (time of the last move)
 local history = setmetatable({}, { __mode = "k" })   -- frame -> the places it was moved from, for Undo
+local starts = setmetatable({}, { __mode = "k" })    -- frame -> where it was when Edit Mode opened, for Reset
 
 local function now() return GetTime and GetTime() or 0 end
 
@@ -208,6 +209,38 @@ function Positioning.Undo(frame)
     if not place then return end
     Positioning.PlaceAtOffset(frame, place[1], place[2])
     if frame == current then rest(frame) track.at = now() end
+end
+
+-- Where a frame is when it is first selected is where it was when Edit Mode opened: it is not moved without being selected.
+local function begin(frame)
+    if starts[frame] then return end
+    local cx, cy = centreOf(frame)
+    if not cx then return end
+    local w, h = screenSize()
+    starts[frame] = { cx - w / 2, cy - h / 2 }   -- not rounded, so Reset puts it back exactly
+end
+
+local function moved(frame)
+    local start = starts[frame]
+    local x, y = Positioning.OffsetOf(frame)
+    if not start or not x then return false end
+    return x ~= round(start[1], 0) or y ~= round(start[2], 0)
+end
+
+-- every move since Edit Mode opened, at once; it counts as a move itself, so Undo brings the frame back
+function Positioning.Reset(frame)
+    if InCombatLockdown() or not moved(frame) then return end
+    remember(frame, Positioning.OffsetOf(frame))
+    Positioning.PlaceAtOffset(frame, starts[frame][1], starts[frame][2])
+    if frame == current then rest(frame) track.at = now() end
+end
+
+-- Edit Mode closed, or another layout was chosen: what was remembered no longer applies
+local function forget()
+    picking, current, track = nil, nil, {}
+    for frame in pairs(history) do history[frame] = nil end
+    for frame in pairs(starts) do starts[frame] = nil end
+    if bar then bar:Hide() end
 end
 
 -- Mirror: the next different frame clicked in Edit Mode gives the place, mirrored
@@ -249,14 +282,31 @@ local function boundsOf(frame)
     return l * k, r * k, b * k, t * k
 end
 
-local function otherFrames(except)
+local tick   -- during one update of the controls: { others = ... }, so that each frame is measured once
+
+-- every shown frame with its bounds, as { frame, l, r, b, t }
+local function measure()
     local list = {}
     eachFrame(function(frame)
-        if frame == except or not frame.GetLeft then return end
+        if not frame.GetLeft then return end
         local shown = not frame.IsShown or frame:IsShown()
         if secret(shown) or not shown then return end
-        if boundsOf(frame) then list[#list + 1] = frame end
+        local l, r, b, t = boundsOf(frame)
+        if l then list[#list + 1] = { frame = frame, l = l, r = r, b = b, t = t } end
     end)
+    return list
+end
+
+local function otherFrames(except)
+    local all = tick and tick.others
+    if not all then
+        all = measure()
+        if tick then tick.others = all end
+    end
+    local list = {}
+    for _, other in ipairs(all) do
+        if other.frame ~= except then list[#list + 1] = other end
+    end
     return list
 end
 
@@ -408,8 +458,8 @@ local function limitsOf(selected)
     local l, r, b, t = boundsOf(selected)
     if not l then return end
     local m = { l = l, r = r, b = b, t = t, left = 0, right = UIParent:GetWidth(), down = 0, up = UIParent:GetHeight() }
-    for _, frame in ipairs(otherFrames(selected)) do
-        local ol, orr, ob, ot = boundsOf(frame)
+    for _, other in ipairs(otherFrames(selected)) do
+        local frame, ol, orr, ob, ot = other.frame, other.l, other.r, other.b, other.t
         if ob < t and ot > b then
             if orr <= l and orr > m.left then m.left, m.leftOf = orr, frame end
             if ol >= r and ol < m.right then m.right, m.rightOf = ol, frame end
@@ -425,6 +475,7 @@ end
 -- slide a frame in one direction until its real edge touches the next frame or the screen edge
 function Positioning.Slide(frame, direction)
     if not frame or InCombatLockdown() then return end
+    tick = nil   -- a move is measured afresh
     local m = limitsOf(frame)
     if not m then return end
     local k = frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
@@ -443,8 +494,8 @@ local function hovered(selected)
     local u = UIParent:GetEffectiveScale()
     x, y = x / u, y / u
     local best, size
-    for _, frame in ipairs(otherFrames(selected)) do
-        local l, r, b, t = boundsOf(frame)
+    for _, other in ipairs(otherFrames(selected)) do
+        local frame, l, r, b, t = other.frame, other.l, other.r, other.b, other.t
         if x >= l and x <= r and y >= b and y <= t and (not size or (r - l) * (t - b) < size) then
             best, size = frame, (r - l) * (t - b)
         end
@@ -469,10 +520,9 @@ function Positioning.Aligned(selected)
     end
     try("x", (l + r) / 2, UIParent:GetWidth() / 2)
     try("y", (b + t) / 2, UIParent:GetHeight() / 2)
-    for _, frame in ipairs(otherFrames(selected)) do
-        local ol, orr, ob, ot = boundsOf(frame)
-        compare("x", l, r, ol, orr)
-        compare("y", b, t, ob, ot)
+    for _, other in ipairs(otherFrames(selected)) do
+        compare("x", l, r, other.l, other.r)
+        compare("y", b, t, other.b, other.t)
     end
     return best.x, best.y
 end
@@ -481,7 +531,8 @@ end
 local function drawZones(selected, alpha, dragging)
     zones = zones or buildZones()
     zones:Reset()
-    if not selected or not editing() then return end
+    if not selected or not editing() then zones:Hide() return end
+    zones:Show()
     alpha = alpha or 1
     local l, r, b, t = boundsOf(selected)
     if not l then return end
@@ -538,7 +589,8 @@ end
 Positioning.DrawZones = drawZones   -- exposed for the tests
 function Positioning.Badges() return zones and zones.placed or {} end
 function Positioning.Controls() return bar end
-local function hideZones() if zones then zones:Reset() end end
+-- hidden, not only emptied: the spot that follows the mouse stops running with it
+local function hideZones() if zones then zones:Reset() zones:Hide() end end
 
 -- The key frame only listens while the controls are showing, so ordinary play (and combat) never touches it.
 local keysFrame
@@ -720,6 +772,12 @@ local function build()
     else
         undoIcon:SetTexture("Interface\\Buttons\\UI-RefreshButton")
     end
+    buttons.reset = iconButton(frame, L["Reset"], L["Puts the frame back where it was when you opened Edit Mode."],
+        function() if current then Positioning.Reset(current) end end)
+    local resetIcon = buttons.reset:CreateTexture(nil, "OVERLAY")
+    resetIcon:SetSize(16, 16)
+    resetIcon:SetPoint("CENTER", -1, 0)
+    resetIcon:SetTexture("Interface\\Buttons\\UI-RefreshButton")
 
     local NAMES = { left = L["Left"], right = L["Right"], up = L["Up"], down = L["Down"] }
     local STEP = { left = { -1, 0 }, right = { 1, 0 }, up = { 0, 1 }, down = { 0, -1 } }
@@ -776,7 +834,7 @@ local function build()
         if mirror then rest[#rest + 1] = "mirror" end
         local rows
         if window then
-            rows = { { "stepleft", "stepup", "stepdown", "stepright", "gap", "undo" }, edges, rest }
+            rows = { { "stepleft", "stepup", "stepdown", "stepright", "gap", "undo", "reset" }, edges, rest }
         else
             local all = {}
             for _, name in ipairs(edges) do all[#all + 1] = name end
@@ -785,10 +843,10 @@ local function build()
             rows = { all }
         end
         for _, button in pairs(buttons) do button:Hide() end
-        local width = window and 212 or 190
+        local width = window and 212 or 216
         local y = window and -36 or 0
-        -- X, Y (and on the frame, Undo beside them)
-        local x = (width - (window and 152 or 182)) / 2
+        -- X, Y (and on the frame, Undo and Reset beside them)
+        local x = (width - (window and 152 or 208)) / 2
         for _, box in ipairs({ self.XBox, self.YBox }) do
             box.label:ClearAllPoints()
             box.label:SetPoint("LEFT", self, "TOPLEFT", x, y - SIZE / 2)
@@ -799,6 +857,8 @@ local function build()
         if not window then
             buttons.undo:ClearAllPoints()
             buttons.undo:SetPoint("LEFT", self, "TOPLEFT", x - 8, y - SIZE / 2)
+            buttons.reset:ClearAllPoints()
+            buttons.reset:SetPoint("LEFT", self, "TOPLEFT", x - 8 + SIZE, y - SIZE / 2)
         end
         y = y - SIZE - 2
         for _, row in ipairs(rows) do
@@ -810,7 +870,8 @@ local function build()
                     if name ~= "gap" then
                         buttons[name]:ClearAllPoints()
                         buttons[name]:SetPoint("LEFT", self, "TOPLEFT", x, y - SIZE / 2)
-                        if name ~= "undo" then buttons[name]:Show() end   -- Undo shows once there is something to undo
+                        -- Undo and Reset show once the frame has moved
+                        if name ~= "undo" and name ~= "reset" then buttons[name]:Show() end
                     end
                     x = x + (name == "gap" and 8 or SIZE)
                 end
@@ -877,9 +938,12 @@ local function build()
             self.target = dragging and 0 or 1
             if track.at and zones and zones:Pointed() then track.at = math.max(track.at, time - 1) end
             local left = track.at and (track.moving and held and 1 or (1.5 - (time - track.at)) / 0.3) or 0
+            tick = {}
             drawZones(current, math.max(0, math.min(1, left)), dragging)
             pointed = not dragging and hovered(current) or nil
+            tick = nil
             buttons.undo:SetShown(history[current] ~= nil and #history[current] > 0)
+            buttons.reset:SetShown(moved(current))
             if picking then buttons.mirror:LockHighlight() else buttons.mirror:UnlockHighlight() end
             if not self.XBox:HasFocus() then self.XBox:SetText(tostring(x)) end
             if not self.YBox:HasFocus() then self.YBox:SetText(tostring(y)) end
@@ -900,6 +964,7 @@ local function show(frame)
     current = frame
     if not frame or not allowed(frame) then if bar then bar:Hide() end return end
     if InCombatLockdown() then return end   -- the end of combat brings them up
+    begin(frame)
     if not track.x then rest(frame) end
     bar = bar or build()
     bar.XBox:ClearFocus()
@@ -957,6 +1022,11 @@ local function arrowKeys()
         keys:SetPropagateKeyboardInput(value)
     end
     local held, heldFor
+    local repeating                    -- the per-frame script, there only while an arrow is held
+    local function hold(key)
+        held, heldFor = key, 0
+        keys:SetScript("OnUpdate", key and repeating or nil)
+    end
     local function step(key)
         local dir = ARROWS[key]
         if not dir or GetCurrentKeyBoardFocus() then return false end
@@ -965,20 +1035,28 @@ local function arrowKeys()
     end
     keys:SetScript("OnKeyDown", function(_, key)
         local handled = step(key)
-        held, heldFor = handled and key or nil, 0
+        hold(handled and key or nil)
         propagate(not handled)
     end)
-    keys:SetScript("OnKeyUp", function() held = nil propagate(true) end)
+    keys:SetScript("OnKeyUp", function() hold(nil) propagate(true) end)
     -- hold an arrow: after a short wait the frame keeps moving
-    keys:SetScript("OnUpdate", function(_, elapsed)
+    function repeating(_, elapsed)
         if not held then return end
-        if IsKeyDown and not IsKeyDown(held) then held = nil propagate(true) return end
+        if IsKeyDown and not IsKeyDown(held) then hold(nil) propagate(true) return end
         heldFor = heldFor + elapsed
         if heldFor > 0.4 then
             heldFor = 0.4 - 0.04
-            if not step(held) then held = nil propagate(true) end
+            if not step(held) then hold(nil) propagate(true) end
         end
-    end)
+    end
+end
+
+local function searchWanted()
+    if Positioning.OthersEnabled() then return true end
+    for _, name in ipairs({ "nudgeDistance", "nudgeLines", "nudgeSlide", "nudgeMirror" }) do
+        if Positioning.Option(name) then return true end
+    end
+    return false
 end
 
 function Positioning.Start()
@@ -1001,12 +1079,12 @@ function Positioning.Start()
         -- the search for boxes no library lists runs a moment later, once every addon has set its frames up
         EditModeManagerFrame:HookScript("OnShow", function()
             Positioning.HookFrames()
-            if C_Timer and C_Timer.After then C_Timer.After(0.2, function() Positioning.HookFrames(true) end) end
+            -- going through every frame of the interface is only worth it once something will use what it finds
+            if C_Timer and C_Timer.After and searchWanted() then
+                C_Timer.After(0.2, function() Positioning.HookFrames(true) end)
+            end
         end)
-        EditModeManagerFrame:HookScript("OnHide", function()
-            picking, current = nil, nil
-            for frame in pairs(history) do history[frame] = nil end
-            if bar then bar:Hide() end
-        end)
+        EditModeManagerFrame:HookScript("OnHide", forget)
+        if EditModeManagerFrame.SelectLayout then hooksecurefunc(EditModeManagerFrame, "SelectLayout", forget) end
     end
 end

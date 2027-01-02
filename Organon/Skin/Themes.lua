@@ -4,7 +4,7 @@
 --   Theme.layout                    numbers the window lays out by
 --   Theme.CreateFrame(name)         the window frame
 --   Theme.InfoInset(frame, info)    the inset behind the Info Panel
---   Theme.Header(nav)               a menu header, a button with .text
+--   Theme.Header(nav)               a menu header, a button with .text; it does not light up, as Blizzard's do not
 --   Theme.Row(nav, name)            a list row with .text
 --   Theme.SetRowState(row, active)
 --   Theme.Divider(pageArea)         the rule under the page title; Theme.PlaceDivider moves it
@@ -15,7 +15,7 @@ local _, ns = ...
 local L = ns.L
 
 local Theme = {
-    layout = { navLeft = 18, navTop = -76, bottom = 46, pageRight = -22, infoWidth = 250 },
+    layout = { navLeft = 18, navTop = -76, bottom = 46, pageRight = -22, infoWidth = 290 },
 }
 ns.Theme = Theme
 
@@ -53,9 +53,6 @@ function Theme.Header(nav)
     header.bg = header:CreateTexture(nil, "ARTWORK")
     header.atlas = ns.Atlas.Apply(header.bg, "nav-header", 0.18, 0.12, 0.05, 0.9)
     if header.atlas then header.bg:SetPoint("TOPLEFT", header, "TOPLEFT", 0, 0) else header.bg:SetAllPoints() end
-    local hover = header:CreateTexture(nil, "HIGHLIGHT")
-    hover:SetAllPoints()
-    ns.Atlas.Apply(hover, "nav-hover", 1, 1, 1, 0.10)
     header.text = header:CreateFontString(nil, "OVERLAY", ns.Fonts.Get("navHeader"))
     header.text:SetPoint("LEFT", header, "LEFT", 20, -1)
     return header
@@ -100,13 +97,14 @@ function Theme.PlaceDivider(divider, pageArea, y)
     end
 end
 
--- the Info Panel sits in one of Blizzard's own insets
+-- the Info Panel: the edge of Blizzard's own inset round plain dark, without the inset's marble texture
 function Theme.InfoInset(frame, info)
     local ok, inset = pcall(CreateFrame, "Frame", nil, frame, "InsetFrameTemplate")
     if ok and isTable(inset) then
         inset:SetFrameLevel((frame:GetFrameLevel() or 0) + 1)
-        inset:SetPoint("TOPLEFT", info, "TOPLEFT", -8, 8)
+        inset:SetPoint("TOPLEFT", info, "TOPLEFT", -10, 10)
         inset:SetPoint("BOTTOMRIGHT", info, "BOTTOMRIGHT", 8, -8)
+        if isTable(inset.Bg) then inset.Bg:SetColorTexture(0, 0, 0, 0.35) end
     end
 end
 

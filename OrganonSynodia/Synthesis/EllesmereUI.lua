@@ -144,11 +144,12 @@ local function soon()
     C_Timer.After(0.2, LFG.Paint)
 end
 
-local hooked = false
+local hooked, watch = false, nil
 local function hook()
     local window = _G.LFGParentFrame
     if hooked or not (window and _G.LFGBrowseFrame and _G.LFGListingFrame) then return end
     hooked = true
+    if watch then watch:UnregisterEvent("ADDON_LOADED") end
     window:HookScript("OnShow", soon)
     _G.LFGBrowseFrame:HookScript("OnShow", soon)
     _G.LFGListingFrame:HookScript("OnShow", soon)
@@ -164,7 +165,7 @@ local function start(skin)
         S.OnLooksChanged(function() for _, check in ipairs(checks) do accentCheck(check) end end)
     end
     -- Blizzard loads the window only when it is first wanted
-    local watch = CreateFrame("Frame")
+    watch = CreateFrame("Frame")
     watch:RegisterEvent("ADDON_LOADED")
     watch:SetScript("OnEvent", hook)
     hook()

@@ -6,6 +6,7 @@ ns:RegisterEvent("ADDON_LOADED", function(_, name)
 end)
 
 ns:RegisterEvent("PLAYER_LOGIN", function()
+    ns.Synthesis.Start()
     ns.Block.Start()
     ns.Options.Register()
 end)

@@ -44,6 +44,8 @@ Settings\Window.lua
 Settings\Panels\About.lua
 Core\Slash.lua
 Modules\Positioning\Nudge.lua
+Modules\ActionBars\Macros.lua
+Modules\ActionBars\Spellbook.lua
 Modules\ActionBars\Recap.lua
 Modules\ActionBars\Sync.lua
 Modules\Tooltips\StatColors.lua
@@ -55,6 +57,7 @@ Modules\Junk\Window.lua
 Modules\Junk\Incinerator.lua
 Modules\Junk\Lists.lua
 Modules\Junk\Vendor.lua
+Modules\Junk\Baganator.lua
 Synthesis\Synthesis.lua
 Synthesis\EllesmereUI.lua
 Synthesis\FlareUI.lua

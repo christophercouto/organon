@@ -4,7 +4,8 @@
 --
 --   ns.SettingsUI.AddPage(L["Page"], build)                    under the "Organon" header
 --   ns.SettingsUI.AddPage(L["Page"], build, L["Header"])       under a header of its own
---   ns.SettingsUI.Describe(L["Header"], L["About it."])        the line under the header's name
+--   ns.SettingsUI.Describe(name, L["About it."])               what a header or a page is for: the line under the header's
+--                                                              name, or the Info Panel's text for the page
 --
 -- All pages of a header are one list. build(content) runs once, the first time that list opens, and puts the page's
 -- options in content with a ns.Widgets.Stack.
@@ -24,8 +25,8 @@ function SettingsUI.AddPage(name, build, section)
     table.insert(pages, { name = name, build = build, section = section })
 end
 
-function SettingsUI.Describe(header, text) descriptions[header] = text end
-function SettingsUI.GetDescription(header) return descriptions[header] end
+function SettingsUI.Describe(name, text) descriptions[name] = text end
+function SettingsUI.GetDescription(name) return descriptions[name] end
 
 SettingsUI.Describe(L["Organon"], L["A quiet set of corrections to the interface."])
 SettingsUI.Describe(SettingsUI.FOOTER, L["Version, license, privacy and language."])

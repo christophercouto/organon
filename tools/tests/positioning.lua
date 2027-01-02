@@ -14,9 +14,16 @@ env.hooksecurefunc = env.hooksecurefunc or function(object, name, hook)
 end
 _G.hooksecurefunc = env.hooksecurefunc
 env.InCombatLockdown = function() return false end
+local manager = env.CreateFrame("Frame")
+manager.SelectLayout = function() end
+manager:Hide()
+env.EditModeManagerFrame, _G.EditModeManagerFrame = manager, manager
 env.GetCurrentKeyBoardFocus = function() return nil end
 env.Mixin = env.Mixin or function(target, ...) for _, m in ipairs({ ... }) do for k, v in pairs(m) do target[k] = v end end return target end
 assert(pcall(ns.Positioning.Start), "Start builds the key frame")
+for _, frame in ipairs(env.UIParent.kids or {}) do
+    assert(not (frame.scripts.OnKeyDown and frame.scripts.OnUpdate), "nothing runs every frame until an arrow is held")
+end
 ns.SettingsWindow.Show("Edit Mode")
 local text = table.concat(Helpers.texts(ns.SettingsWindow.GetFrame()), "\n")
 assert(text:find("Edit Mode Nudge", 1, true), "option listed")
@@ -201,6 +208,13 @@ local from = theirs.cy
 for _ = 1, 3 do controls.wheel:RunScript("OnMouseWheel", 1) tick(0.05) end
 assert(theirs.cy == from + 3, "the wheel moves it 1 px a notch")
 assert(#ns.Positioning.Badges() == 4, "gaps while it moves")
+do
+    local measured, left = 0, stray.GetLeft
+    stray.GetLeft = function(self) measured = measured + 1 return left(self) end
+    tick(0.05)
+    stray.GetLeft = left
+    assert(measured == 1, "another frame is measured once per update, not " .. measured .. " times")
+end
 tick(0.3) tick(0.3)
 assert(controls.buttons.undo:IsShown(), "Undo appears")
 controls.wheel:RunScript("OnMouseWheel", -1) tick(0.05) tick(0.6)
@@ -211,6 +225,31 @@ assert(theirs.cy == from + 3, "first Undo: the last notch")
 controls.buttons.undo:RunScript("OnClick") tick(0.1)
 assert(theirs.cy == from, "second Undo: the burst before it")
 assert(not controls.buttons.undo:IsShown(), "nothing left to undo")
+assert(not controls.buttons.reset:IsShown(), "nothing to reset either")
+-- Reset: back to the start after several moves, and Undo takes the Reset back
+for _ = 1, 3 do controls.wheel:RunScript("OnMouseWheel", 1) tick(0.05) tick(0.6) end
+assert(theirs.cy == from + 3 and controls.buttons.reset:IsShown(), "Reset appears once it has moved")
+box:ShowHighlighted() box:ShowSelected() tick(0.1)
+assert(controls.buttons.reset:IsShown(), "selecting it again does not make that the start")
+controls.buttons.reset:RunScript("OnClick") tick(0.1)
+assert(theirs.cy == from and not controls.buttons.reset:IsShown(), "one Reset undoes all three moves")
+controls.buttons.undo:RunScript("OnClick") tick(0.1)
+assert(theirs.cy == from + 3 and controls.buttons.reset:IsShown(), "Undo takes the Reset back")
+env.InCombatLockdown = function() return true end
+controls.buttons.reset:RunScript("OnClick")
+env.InCombatLockdown = function() return false end
+assert(theirs.cy == from + 3, "nothing moves in combat")
+controls.buttons.reset:RunScript("OnClick") tick(0.1)
+while controls.buttons.undo:IsShown() do controls.buttons.undo:RunScript("OnClick") tick(0.1) end
+assert(theirs.cy == from, "all the way back")
+-- another layout: its places are the new start
+controls.wheel:RunScript("OnMouseWheel", 1) tick(0.05) tick(0.6)
+manager.SelectLayout(manager, 2)
+assert(not controls:IsShown(), "choosing a layout puts the controls away")
+box:ShowHighlighted() box:ShowSelected() tick(0.1)
+assert(not controls.buttons.reset:IsShown() and not controls.buttons.undo:IsShown(), "nothing to take back in the new layout")
+theirs.cy = from
+box:ShowHighlighted() manager.SelectLayout(manager, 1) box:ShowSelected() tick(0.1)
 -- alignment: the other frame's left edge is at 500 - 100
 theirs.cx, theirs.cy = 502, 400
 local x = ns.Positioning.Aligned(theirs)

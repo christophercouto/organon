@@ -35,15 +35,24 @@ end
 -- The writ list is in English. In another language the game is asked what it calls each of those items; it answers
 -- once it has loaded them, so the ones it does not know yet are asked for.
 local localNames        -- [name in the game's language] = the writ list's entry
+local unnamed           -- the entries the game has not named yet; once there are none, a miss costs nothing
 local function localEntry(item)
     if GetLocale() == "enUS" or GetLocale() == "enGB" then return nil end
     if not (C_Item and C_Item.GetItemNameByID) then return nil end
-    localNames = localNames or {}
+    if not unnamed then
+        localNames, unnamed = {}, {}
+        for _, entry in pairs(ns.WritItemIDs) do unnamed[#unnamed + 1] = entry end
+    end
     if localNames[item] then return localNames[item] end
-    for _, entry in pairs(ns.WritItemIDs) do
+    for i = #unnamed, 1, -1 do
+        local entry = unnamed[i]
         local name = C_Item.GetItemNameByID(entry[1])
-        if name then localNames[name] = entry
-        elseif C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(entry[1]) end
+        if name then
+            localNames[name] = entry
+            table.remove(unnamed, i)
+        elseif C_Item.RequestLoadItemDataByID then
+            C_Item.RequestLoadItemDataByID(entry[1])
+        end
     end
     return localNames[item]
 end

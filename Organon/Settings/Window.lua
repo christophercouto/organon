@@ -14,7 +14,7 @@ local L = ns.L
 local Window = {}
 ns.SettingsWindow = Window
 
-local WIDTH, HEIGHT = 1180, 724
+local WIDTH, HEIGHT = 1220, 724
 local NAV_WIDTH, NAV_INSET = 199, 24      -- the list, and the room at its right
 local ROW = 20           -- a list row
 local FRAME_NAME = "OrganonSettingsFrame"
@@ -24,7 +24,9 @@ local GAP = 16            -- between the list, the page and the Info Panel
 local frame, nav, pageArea, infoArea
 local pageTitle, pageDesc, pageDivider, defaultsButton
 local reloadBar, reloadNeeded
-local infoTitle, infoMeta, infoBody, infoTip, infoPreview, infoPicture, infoTipLine
+local infoTitle, infoPath, infoBody, infoTip, infoPreview, infoPicture, infoTipLine, infoFactLine
+local infoScroll, infoContent, shownInfo
+local infoFacts = {}
 local sections          -- built once: { { header, nodes = { node }, and once open: holder, scroll, content, height } }
 local byKey = {}        -- page name -> its node: { name, build, section, and once built: bar, body, top }
 local searchBox, resultsFrame
@@ -60,11 +62,11 @@ local function makeMovable(target)
 end
 
 -- The Info Panel ---------------------------------------------------------------------------
--- The right column: a preview (or, when the option has none, the logo) on top, then the
--- option's name in gold, a short grey meta line (its default, "Needs a reload", what it needs), the description
--- and, under a thin line, a tip.
--- info = { title, desc, tip, default, reload, needs, isDisabled(), preview }. preview is an ns.Preview.New(draw),
--- redrawn each time (Settings/Preview.lua).
+-- The right column, for the option under the pointer: its preview, its name in gold, where it is in the list, what it
+-- does, then a short table (what it is set to now, its default, what it needs, whether it takes a reload) and a tip.
+-- With no option to show it has the logo and what the open page is for. It scrolls when a text is long.
+-- info = { title, desc, tip, default, reload, needs, isDisabled(), preview }; an option's row adds path and now(), its
+-- value in words. preview is an ns.Preview.New(draw), redrawn each time (Settings/Preview.lua).
 -- Texts may use `name` (shown in gold) and "* Name: what it does" lists (the name in gold).
 local DEFAULT_TITLE = "Info Panel"
 local DEFAULT_TEXT = "Point at any option to see what it does."
@@ -73,10 +75,10 @@ local LOGO = "Interface\\AddOns\\Organon\\Media\\logo.tga"
 local GOLD_CODE = "|cffffd100"
 local sticky            -- the last option with a preview on this page: it stays up after the pointer leaves
 
--- the picture at the top of the Info Panel while an option has no preview of its own: the logo
+-- the picture at the top of the Info Panel while there is no preview to show: the logo
 local function buildPicture(size)
-    local holder = CreateFrame("Frame", nil, infoArea)
-    holder:SetPoint("TOP", infoArea, "TOP", 0, 0)
+    local holder = CreateFrame("Frame", nil, infoContent)
+    holder:SetPoint("TOP", infoContent, "TOP", 0, 0)
     holder:SetSize(size, size)
     local art = holder:CreateTexture(nil, "ARTWORK")
     art:SetPoint("CENTER")
@@ -92,50 +94,63 @@ function Window.Format(text)
     return text
 end
 
-local function metaLine(info)
-    local parts = {}
-    if info.default then parts[#parts + 1] = string.format(L["Default: %s"], info.default) end
-    if info.reload then parts[#parts + 1] = L["Needs a reload"] end
-    local text = table.concat(parts, ". ")
-    if info.needs then
-        local need = string.format(L["Needs %s on"], info.needs)
-        if info.isDisabled and info.isDisabled() then need = "|cffff9933" .. need .. "|r" end
-        text = text ~= "" and (text .. ". " .. need) or need
-    end
-    return text ~= "" and text or nil
+local LABEL_WIDTH = 112       -- the table's left column
+
+local function infoLabel(role, r, g, b)
+    local label = ns.Skin.CreateLabel(infoContent, role, "")
+    label:SetWordWrap(true)
+    label:SetJustifyV("TOP")
+    label:SetSpacing(3)
+    if r then label:SetTextColor(r, g, b) end
+    return label
+end
+
+local function infoLine()
+    local line = infoContent:CreateTexture(nil, "ARTWORK")
+    line:SetHeight(1)
+    line:SetColorTexture(0.5, 0.5, 0.5, 0.35)
+    return line
 end
 
 local function buildInfoPanel()
-    infoPicture = buildPicture(ns.Theme.layout.infoWidth)
-    infoPreview = CreateFrame("Frame", nil, infoArea)
-    infoPreview:SetPoint("TOPLEFT", infoArea, "TOPLEFT", 0, 0)
-    infoPreview:SetPoint("TOPRIGHT", infoArea, "TOPRIGHT", 0, 0)
-    infoPreview:SetHeight(1)
+    infoScroll, infoContent = ns.Widgets.Scroll(infoArea)
+    infoPicture = buildPicture(250)
+    infoPreview = CreateFrame("Frame", nil, infoContent)
+    infoPreview:SetPoint("TOPLEFT", infoContent, "TOPLEFT", 0, 0)
+    infoPreview:SetPoint("TOPRIGHT", infoContent, "TOPRIGHT", 0, 0)
     infoPreview:Hide()
-    infoTitle = ns.Skin.CreateLabel(infoArea, "title", L[DEFAULT_TITLE])
-    infoMeta = ns.Skin.CreateLabel(infoArea, "small", "")
-    infoMeta:SetWordWrap(true)
-    infoMeta:SetJustifyV("TOP")
-    infoMeta:SetTextColor(0.56, 0.53, 0.46)
-    infoBody = ns.Skin.CreateLabel(infoArea, "body", L[DEFAULT_TEXT])
-    infoBody:SetWordWrap(true)
-    infoBody:SetJustifyV("TOP")
-    infoBody:SetSpacing(3)
-    infoBody:SetTextColor(0.85, 0.85, 0.85)
-    infoTipLine = infoArea:CreateTexture(nil, "ARTWORK")      -- a thin line over the tip
-    infoTipLine:SetHeight(1)
-    infoTipLine:SetColorTexture(0.5, 0.5, 0.5, 0.35)
-    infoTip = ns.Skin.CreateLabel(infoArea, "small", "")
-    infoTip:SetWordWrap(true)
-    infoTip:SetJustifyV("TOP")
-    infoTip:SetSpacing(2)
-    infoTip:SetTextColor(0.81, 0.75, 0.63)
+    infoTitle = infoLabel("title")
+    infoPath = infoLabel("small", 0.56, 0.53, 0.46)
+    infoBody = infoLabel("body", 0.85, 0.85, 0.85)
+    infoFactLine, infoTipLine = infoLine(), infoLine()
+    for i = 1, 4 do
+        infoFacts[i] = { label = infoLabel("heading"), value = infoLabel("body") }
+        infoFacts[i].label:SetWidth(LABEL_WIDTH - 6)
+    end
+    infoTip = infoLabel("small", 0.81, 0.75, 0.63)
+end
+
+-- the table's rows: { label, value, warn }
+local function factsOf(info)
+    local facts = {}
+    if info.now then facts[#facts + 1] = { L["Now"], info.now() } end
+    if info.default then facts[#facts + 1] = { L["Default"], tostring(info.default) } end
+    if info.needs then facts[#facts + 1] = { L["Needs"], info.needs, info.isDisabled and info.isDisabled() } end
+    if info.reload then facts[#facts + 1] = { L["Takes Effect"], L["After a Reload"] } end
+    return facts
 end
 
 function Window.SetInfo(info)
     if not infoTitle then return end
-    info = info or {}
+    if not info then
+        local page = byKey[selected]
+        info = { title = page and page.name or L[DEFAULT_TITLE],
+            desc = page and ns.SettingsUI.GetDescription(page.name) or L[DEFAULT_TEXT], tip = page and L[DEFAULT_TEXT] }
+    end
     if info.preview then sticky = info end
+    local another = info ~= shownInfo
+    shownInfo = info
+
     local shownPreview, height
     if info.preview then
         shownPreview, height = info.preview:Render(infoPreview)
@@ -144,43 +159,77 @@ function Window.SetInfo(info)
     for _, other in pairs(previews) do
         if other ~= shownPreview and other.Hide then other:Hide() end
     end
-    local top
     if shownPreview then
         infoPreview:SetHeight(height)
-        infoPreview:Show()
         shownPreview:Show()
-        infoPicture:Hide()
-        top = infoPreview
-    else
-        infoPreview:SetHeight(1)
-        infoPreview:Hide()
-        infoPicture:Show()
-        top = infoPicture
     end
-    infoTitle:ClearAllPoints()
-    infoTitle:SetPoint("TOPLEFT", top, "BOTTOMLEFT", 2, -12)
-    infoTitle:SetPoint("TOPRIGHT", top, "BOTTOMRIGHT", -2, -12)
-    infoTitle:SetText(info.title or L[DEFAULT_TITLE])
-    local meta = metaLine(info)
-    infoMeta:ClearAllPoints()
-    infoMeta:SetPoint("TOPLEFT", infoTitle, "BOTTOMLEFT", 0, -3)
-    infoMeta:SetPoint("TOPRIGHT", infoTitle, "BOTTOMRIGHT", 0, -3)
-    infoMeta:SetText(meta or "")
-    infoMeta:SetShown(meta ~= nil)
-    infoBody:ClearAllPoints()
-    local above = meta and infoMeta or infoTitle
-    infoBody:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, meta and -6 or -8)
-    infoBody:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", 0, meta and -6 or -8)
-    infoBody:SetText(Window.Format(info.desc) or (info.title and "" or L[DEFAULT_TEXT]))
+    infoPreview:SetShown(shownPreview ~= nil)
+    infoPicture:SetShown(not shownPreview)
+
+    -- each piece hangs under the one above it, the full width of the panel
+    local above, offset = infoContent, shownPreview and -(height + 14) or -(250 + 12)
+    local corner = "TOP"
+    local function under(piece, gap)
+        piece:ClearAllPoints()
+        piece:SetPoint("TOPLEFT", above, corner .. "LEFT", 0, offset - gap)
+        piece:SetPoint("TOPRIGHT", above, corner .. "RIGHT", 0, offset - gap)
+        piece:Show()
+        above, corner, offset = piece, "BOTTOM", 0
+    end
+    infoTitle:SetText(info.title or "")
+    under(infoTitle, 0)
+    infoPath:SetText(info.path or "")
+    if info.path then under(infoPath, 3) else infoPath:Hide() end
+    infoBody:SetText(Window.Format(info.desc) or "")
+    under(infoBody, 8)
+
+    local facts = factsOf(info)
+    infoFactLine:SetShown(#facts > 0)
+    if #facts > 0 then under(infoFactLine, 12) end
+    for i, row in ipairs(infoFacts) do
+        local fact = facts[i]
+        row.label:SetShown(fact ~= nil)
+        row.value:SetShown(fact ~= nil)
+        if fact then
+            row.label:SetText(fact[1])
+            row.value:SetText(fact[2])
+            if fact[3] then row.value:SetTextColor(1, 0.6, 0.2) else row.value:SetTextColor(1, 1, 1) end
+            local first = above == infoFactLine
+            row.value:ClearAllPoints()
+            row.value:SetPoint("TOPLEFT", above, "BOTTOMLEFT", first and LABEL_WIDTH or 0, first and -9 or -6)
+            row.value:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", 0, first and -9 or -6)
+            row.label:ClearAllPoints()
+            row.label:SetPoint("TOPRIGHT", row.value, "TOPLEFT", -6, 0)
+            above = row.value
+        end
+    end
+
     local hasTip = info.tip and info.tip ~= ""
-    infoTipLine:ClearAllPoints()
-    infoTipLine:SetPoint("TOPLEFT", infoBody, "BOTTOMLEFT", 0, -10)
-    infoTipLine:SetPoint("TOPRIGHT", infoBody, "BOTTOMRIGHT", 0, -10)
     infoTipLine:SetShown(hasTip and true or false)
-    infoTip:ClearAllPoints()
-    infoTip:SetPoint("TOPLEFT", infoTipLine, "BOTTOMLEFT", 0, -6)
-    infoTip:SetPoint("TOPRIGHT", infoTipLine, "BOTTOMRIGHT", 0, -6)
-    infoTip:SetText(hasTip and (L["Tip:"] .. " " .. Window.Format(info.tip)) or "")
+    infoTip:SetShown(hasTip and true or false)
+    if hasTip then
+        infoTip:SetText(L["Tip:"] .. " " .. Window.Format(info.tip))
+        infoTipLine:ClearAllPoints()
+        infoTipLine:SetPoint("TOPLEFT", above, "BOTTOMLEFT", #facts > 0 and -LABEL_WIDTH or 0, -12)
+        infoTipLine:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", 0, -12)
+        above, corner, offset = infoTipLine, "BOTTOM", 0
+        under(infoTip, 8)
+    end
+    if another then infoScroll:SetVerticalScroll(0) end
+    infoContent:Remeasure()
+end
+
+-- an option was changed: the panel shows its new value and preview
+function Window.InfoChanged()
+    if shownInfo and shownInfo.now then Window.SetInfo(shownInfo) end
+end
+
+-- what a page is for, while the pointer is on its name in the menu or on its bar
+local function explainPage(target, name)
+    local about = ns.SettingsUI.GetDescription(name)
+    if not about then return end
+    target:HookScript("OnEnter", function() Window.SetInfo({ title = name, desc = about, tip = L[DEFAULT_TEXT] }) end)
+    target:HookScript("OnLeave", function() Window.ClearInfo() end)
 end
 
 -- The pointer left an option: an option with a preview stays up; otherwise the resting text.
@@ -320,6 +369,7 @@ local function createRow(node)
         ns.Sounds.Play("click")
         Window.Select(node.name)
     end)
+    explainPage(row, node.name)
     node.row = row
     return row
 end
@@ -454,6 +504,7 @@ local function buildNode(node)
             layoutList(node.section)
         end)
         node.barHeight = 30
+        explainPage(node.bar, node.name)
     else
         -- the only page of its header: nothing to fold, so a plain title
         node.bar = ns.Theme.SectionTitle(content, node.name)
@@ -521,8 +572,9 @@ local function openList(section)
     for _, other in ipairs(sections) do
         if other ~= section and other.holder then other.holder:Hide() end
     end
-    if section ~= openSection then resetInfo() end
+    local another = section ~= openSection
     openSection = section
+    if another then resetInfo() end
     layoutHeader(section)
     section.holder:Show()
     defaultsButton:SetShown(#Window.ResetRows(section) > 0)

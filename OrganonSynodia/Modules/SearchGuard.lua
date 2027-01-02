@@ -23,5 +23,7 @@ end
 
 -- The game reports the refusal before Blizzard's code starts waiting, so this looks a moment later.
 function Guard.OnBlocked(_, name)
+    -- with nothing of Synodia's at work, another addon's refused search is none of its business
+    if not (ns.GearMenu.FilterEnabled() or ns.GearMenu.IsSortHooked()) then return end
     if type(name) == "string" and name:find("Search()", 1, true) then C_Timer.After(0, stopWaiting) end
 end

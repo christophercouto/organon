@@ -1,14 +1,13 @@
 -- Organon: Sync Action Bars. Both talent sets of a character keep the same action buttons.
 -- The buttons of the active set are remembered as they change; after a switch, the ones that differ are put back.
--- On and off per character: OrganonDB.actionBars[GUID] = { set, slots = { [slot] = { kind, id, ... } }, kept = {}, spells, source }.
+-- On and off per character: OrganonDB.actionBars[GUID] = { set, slots = { [slot] = { kind, id, ... } }, kept = {}, spells, seen, named, source, before }.
+-- before = { set, slots } is the copy of the buttons the other set had, taken before the first ones are replaced.
 local _, ns = ...
 local L = ns.L
 
 local Sync = {}
 ns.ActionBarSync = Sync
 
-local PAGE = 12
-local PAGES = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 15 } -- 11 and 12 are the game's own, for vehicles and possession
 local SETTLE = 1                      -- seconds without an event before the bars are read: a talent switch changes them in bursts
 local RANDOM_FAVORITE = 268435455     -- the mount number of Summon Random Favorite Mount
 local EMPTY = { "empty" }
@@ -29,85 +28,18 @@ end
 function Sync.HasTwoSets() return (talentSets() or 1) > 1 and activeSet() ~= nil end
 function Sync.IsEnabled() return entry() ~= nil end
 
--- Macros ---------------------------------------------------------------------------------------
--- A button names its macro by the macro's number, or by the spell or item it uses right now. Numbers move when a
--- macro is added or deleted, and names can be blank or shared, so a macro is saved as { "macro", name, list, text }.
-local macros        -- every macro, in the game's order; read once per look at the bars
-
-local function plain(value)
-    if issecretvalue and issecretvalue(value) then return nil end
-    return value
-end
-
-local function allMacros()
-    if macros then return macros end
-    macros = {}
-    local first = Constants and Constants.MacroConsts and Constants.MacroConsts.MAX_ACCOUNT_MACROS or 120
-    local account, character = GetNumMacros()
-    local function add(from, count, list)
-        for index = from + 1, from + (count or 0) do
-            local name, icon, text = GetMacroInfo(index)
-            name, icon, text = plain(name), plain(icon), plain(text)
-            if name then macros[#macros + 1] = { index = index, name = name, icon = icon, list = list, text = text or "" } end
-        end
-    end
-    add(0, account, "account")
-    add(first, character, "character")
-    return macros
-end
-
-local function blank(name) return not name or not name:find("%S") end
-
-local function uses(macro, kind, id)
-    if kind == "spell" then return plain(GetMacroSpell(macro.index)) == id end
-    local _, link = GetMacroItem(macro.index)
-    link = plain(link)
-    return link ~= nil and C_Item.GetItemInfoInstant(link) == id
-end
-
--- the macro on a button, or nil when two different ones fit equally well
-local function macroOn(slot, id, useKind)
-    local label = plain(C_ActionBar.GetActionText(slot))
-    local byUse = useKind == "spell" or useKind == "item"
-    local icon = plain(C_ActionBar.GetActionTexture(slot))
-    local best, found, unsure = -1, nil, nil
-    for _, macro in ipairs(allMacros()) do
-        if macro.name == label or (blank(label) and blank(macro.name)) then
-            local fit = icon and macro.icon == icon and 1 or 0
-            if byUse then
-                if uses(macro, useKind, id) then fit = fit + 2 end
-            elseif macro.index == id then
-                fit = fit + 4
-            end
-            if fit > best then best, found, unsure = fit, macro, nil
-            elseif fit == best and macro.text ~= found.text then unsure = true end
-        end
-    end
-    if not unsure then return found end
-end
-
--- the number a saved macro has now: the same one if it is there, else the one of its name, as after an edit
-local function macroNumber(want)
-    local best, found = 0, nil
-    for _, macro in ipairs(allMacros()) do
-        local named, texted = macro.name == want[2], macro.text == want[4]
-        if (named and not blank(want[2])) or texted then
-            local fit = (named and 4 or 0) + (texted and 2 or 0) + (macro.list == want[3] and 1 or 0)
-            if fit > best then best, found = fit, macro.index end
-        end
-    end
-    return found
-end
+local plain, blank = ns.BarMacros.plain, ns.BarMacros.blank
+local allMacros, macroOn, macroNumber = ns.BarMacros.All, ns.BarMacros.On, ns.BarMacros.Number
 
 -- Spells only one set has --------------------------------------------------------------------
 -- By name, so that ranks don't matter: both sets share what a trainer teaches, and differ in what talents give.
 local function spellName(id) return plain(C_Spell.GetSpellName(id)) end
 
--- the names in the spellbook now, or nil when it can't be read
+-- the names in the spellbook now, or nil when it can't be read; and those it shows as still to be learned
 local function spellbook()
     local Book, Bank, Types = C_SpellBook, Enum and Enum.SpellBookSpellBank, Enum and Enum.SpellBookItemType
     if not (Book and Book.GetNumSpellBookSkillLines and Bank and Types) then return nil end
-    local names = {}
+    local names, later = {}, {}
     for line = 1, Book.GetNumSpellBookSkillLines() do
         local info = Book.GetSpellBookSkillLineInfo(line)
         if info and not info.offSpecID then
@@ -115,15 +47,26 @@ local function spellbook()
                 local item = Book.GetSpellBookItemInfo(slot, Bank.Player)
                 local name = item and item.itemType == Types.Spell and not item.isOffSpec and plain(item.name)
                 if name then names[name] = true end
+                local future = item and item.itemType == Types.FutureSpell and not item.isOffSpec and plain(item.name)
+                if future then later[future] = true end
             end
         end
     end
-    return next(names) and names or nil
+    return next(names) and names or nil, later
 end
 
+local book   -- the last reading, { set, names }; forgotten when the spells or the talent set change
+
 local function learn(saved, set)
+    if not (book and book.set == set) then
+        local names, later = spellbook()
+        book = names and { set = set, names = names }
+        saved.seen = saved.seen or {}
+        for name in pairs(names or {}) do saved.seen[name] = true end
+        for name in pairs(names and later or {}) do saved.seen[name] = true end
+    end
     saved.spells = saved.spells or {}
-    saved.spells[set] = spellbook() or saved.spells[set]
+    saved.spells[set] = book and book.names or saved.spells[set]
 end
 
 -- true when the button is, or casts, a spell that set has and the other one doesn't
@@ -198,11 +141,7 @@ local function place(slot, want)
     return same(read(slot), want)
 end
 
-local function eachSlot(run)
-    for _, page in ipairs(PAGES) do
-        for i = 1, PAGE do run((page - 1) * PAGE + i) end
-    end
-end
+local eachSlot = ns.BarMacros.EachSlot
 
 -- Both directions -----------------------------------------------------------------------------
 -- kept[slot] is a button that stays on the active set because the shared one can't be used with these talents, or a
@@ -230,10 +169,40 @@ local function remember(saved)
     end
 end
 
+-- The other set's own buttons -----------------------------------------------------------------
+local function copyBars(before)
+    before.slots = {}
+    eachSlot(function(slot) before.slots[slot] = read(slot) end)
+end
+
+-- the copy goes back on its set; the number of buttons that couldn't be
+local function putBack(before)
+    local failed = 0
+    eachSlot(function(slot)
+        local want = before.slots[slot]
+        if want and want[1] ~= "other" and not same(read(slot), want) and not place(slot, want) then failed = failed + 1 end
+    end)
+    return failed
+end
+
+-- after turning it off: now, or as soon as that set is active, out of combat, with nothing on the cursor
+local function restore()
+    local _, guid = entry()
+    local before = guid and ns.db.actionBarsBefore[guid]
+    if not before or InCombatLockdown() or before.set ~= activeSet() then return end
+    if GetCursorInfo() then Sync.Schedule() return end
+    ns.BarMacros.Forget()
+    ns.db.actionBarsBefore[guid] = nil
+    local failed = putBack(before)
+    ns:Print(L["Your old action buttons are back."])
+    if failed > 0 then ns:Print(string.format(L["Buttons that couldn't be put back: %d"], failed)) end
+end
+
 -- only: just the buttons that couldn't be placed before, not the places the player cleared
 local function put(saved, set, only)
     local kept, changes = {}, {}
     learn(saved, set)
+    if saved.before and saved.before.set == set and not saved.before.slots then copyBars(saved.before) end
     eachSlot(function(slot)
         local want = saved.slots[slot]
         if only and (not only[slot] or only[slot].cleared) then
@@ -254,7 +223,6 @@ local function put(saved, set, only)
         end
     end)
     saved.kept = kept
-    if #changes == 0 then return end
     for _, change in ipairs(changes) do change.gone = true end
     eachSlot(function(slot)
         local now = read(slot)
@@ -262,20 +230,48 @@ local function put(saved, set, only)
             if same(change.button, now) then change.gone = false end
         end
     end)
-    C_Timer.After(0, function() ns.ActionBarRecap.Show(changes) end)     -- once the switch is settled
+    return changes
+end
+
+-- The recap opens for buttons that changed, and for spells missing from the bars and macros with a
+-- spell not learned that it hasn't named for this set yet
+local function report(saved, set, changes)
+    local options = ns.db.convenience
+    if not options.syncRecap then return end
+    C_Timer.After(0, function()             -- once the switch is settled
+        ns.BarMacros.Forget()
+        local missing, macros, named, new = {}, {}, {}, false
+        if options.recapMissing then
+            missing = ns.BarMacros.Missing()
+            local known, seen = saved.spells and saved.spells[set], {}
+            for name in pairs(saved.seen or {}) do seen[name] = true end
+            for name in pairs(saved.spells and saved.spells[3 - set] or {}) do seen[name] = true end
+            if known then macros = ns.BarMacros.Unlearned(set, known, seen) end
+        end
+        saved.named = saved.named or {}
+        for _, names in ipairs({ missing, macros }) do
+            for _, spell in ipairs(names) do
+                named[spell.name] = true
+                if not (saved.named[set] and saved.named[set][spell.name]) then new = true end
+            end
+        end
+        if options.recapMissing then saved.named[set] = named end
+        if #changes > 0 or new then ns.ActionBarRecap.Show(changes, missing, macros) end
+    end)
 end
 
 local function update()
     local saved = entry()
-    if not saved or not Sync.HasTwoSets() then return end
-    macros = nil
+    if not saved then restore() return end
+    if not Sync.HasTwoSets() then return end
+    ns.BarMacros.Forget()
     if InCombatLockdown() then return end        -- PLAYER_REGEN_ENABLED comes back here
-    local active = activeSet()
+    local active, adopted = activeSet(), false
     if saved.source then
         -- the player chose the other set's buttons: they are read the first time that set is active
         if saved.source ~= active then return end
         saved.source, saved.set, saved.slots, saved.kept = nil, active, nil, nil
-        asked = true
+        asked, adopted = true, true
     end
     if saved.set ~= active then
         if not asked then
@@ -286,16 +282,19 @@ local function update()
         end
         if Sync.asking or not saved.slots then return end
         if GetCursorInfo() then Sync.Schedule() return end    -- the player is holding something
-        put(saved, active)
+        local changes = put(saved, active)
         saved.set, spellsCame = active, nil
         remember(saved)
+        report(saved, active, changes)
         return
     end
     asked = true
     remember(saved)
+    if adopted then report(saved, active, {}) end
     if spellsCame and saved.kept and next(saved.kept) and not GetCursorInfo() then
         -- a spell that was missing may have been learned
-        put(saved, active, saved.kept)
+        local changes = put(saved, active, saved.kept)
+        if #changes > 0 then report(saved, active, changes) end
     end
     spellsCame = nil
 end
@@ -311,15 +310,19 @@ end
 
 -- Turning it on -------------------------------------------------------------------------------
 local function choose(set)
-    local _, guid = entry()
+    local old, guid = entry()
     if not guid then return end
-    Sync.asking, asked, macros = nil, true, nil
+    Sync.asking, asked = nil, true
+    -- asked again, or turned on before the old buttons came back: the first copy is still the one from before
+    local before = old and old.before or ns.db.actionBarsBefore[guid] or { set = 3 - set }
+    ns.db.actionBarsBefore[guid] = nil
+    ns.BarMacros.Forget()
     if set == activeSet() then
-        local saved = { set = set }
+        local saved = { set = set, before = before }
         ns.db.actionBars[guid] = saved
         if InCombatLockdown() then Sync.Schedule() else remember(saved) end
     else
-        ns.db.actionBars[guid] = { source = set }
+        ns.db.actionBars[guid] = { source = set, before = before }
         ns:Print(L["Sync Action Bars starts the next time you switch talents."])
     end
 end
@@ -327,7 +330,7 @@ end
 local function registerPopup()
     if not _G.StaticPopupDialogs then return end
     StaticPopupDialogs["ORGANON_SYNC_BARS"] = {
-        text = L["Sync Action Bars: whose action buttons should both talent sets use?\nThe other set's buttons are replaced. Organon can't bring them back."],
+        text = L["Sync Action Bars: whose action buttons should both talent sets use?\nThe other set's buttons are replaced. Organon keeps a copy, to put back when you turn this off."],
         button1 = TALENT_SPEC_PRIMARY or L["Primary Talents"],
         button2 = CANCEL or "Cancel",
         button3 = TALENT_SPEC_SECONDARY or L["Secondary Talents"],
@@ -336,12 +339,25 @@ local function registerPopup()
         OnCancel = function(_, data)
             Sync.asking = nil
             if Sync.IsEnabled() then
-                Sync.SetEnabled(false)
+                Sync.TurnOff()
                 ns:Print(L["Sync Action Bars is now off for this character."])
             end
             if data then data.done() end
         end,
         timeout = 0, whileDead = 1, hideOnEscape = 1,
+    }
+    StaticPopupDialogs["ORGANON_SYNC_BARS_OFF"] = {
+        text = L["Sync Action Bars is now off for this character.\nPut back the action buttons it replaced? Changes made to them since then are lost."],
+        button1 = L["Put Back"],
+        button2 = L["Keep Current"],
+        OnAccept = function(_, data)
+            if Sync.IsEnabled() then return end
+            ns.db.actionBarsBefore[data.guid] = data.before
+            if data.before.set ~= activeSet() then ns:Print(L["Your old action buttons come back the next time you switch talents."])
+            elseif InCombatLockdown() then ns:Print(L["Your old action buttons come back after combat."]) end
+            restore()
+        end,
+        timeout = 0, whileDead = 1,
     }
 end
 
@@ -350,13 +366,22 @@ function Sync.Ask(done)
     StaticPopup_Show("ORGANON_SYNC_BARS", nil, nil, { done = done or function() end })
 end
 
+-- off, and the player decides about the copy, if anything was replaced
+function Sync.TurnOff()
+    local saved, guid = entry()
+    if not saved then return end
+    ns.db.actionBars[guid] = nil
+    local before = saved.before
+    if before and before.slots then StaticPopup_Show("ORGANON_SYNC_BARS_OFF", nil, nil, { guid = guid, before = before }) end
+end
+
 -- done runs once it is settled: at once, or after the player has chosen
 function Sync.SetEnabled(value, done)
     local _, guid = entry()
     if value then
         if guid and Sync.HasTwoSets() and not Sync.IsEnabled() then Sync.Ask(done) return end
-    elseif guid then
-        ns.db.actionBars[guid] = nil
+    else
+        Sync.TurnOff()
     end
     if done then done() end
 end
@@ -365,7 +390,15 @@ function Sync.Start()
     if started then return end
     started = true
     registerPopup()
-    local function look() if Sync.IsEnabled() then Sync.Schedule() end end
+    for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "ACTIVE_TALENT_GROUP_CHANGED", "SPELLS_CHANGED" }) do
+        ns:RegisterEvent(event, function() book = nil end)
+    end
+    -- in combat there is nothing to do: PLAYER_REGEN_ENABLED looks once it is over
+    local function waiting()
+        local saved, guid = entry()
+        return saved or guid and ns.db.actionBarsBefore[guid]
+    end
+    local function look() if waiting() and not InCombatLockdown() then Sync.Schedule() end end
     for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "ACTIVE_TALENT_GROUP_CHANGED", "ACTIONBAR_SLOT_CHANGED",
         "UPDATE_MACROS", "PLAYER_REGEN_ENABLED" }) do
         ns:RegisterEvent(event, look)

@@ -398,3 +398,19 @@ do
     ns.JunkRules.FreeSlots, ns.JunkRules.Cheapest = realFree, realCheapest
 end
 print("PASS: junk window shows when bags run low and when full")
+
+-- quest items are never listed or destroyed, whether the slot flags them or only the item's type does
+do
+    local realInstant = env.C_Item.GetItemInfoInstant
+    env.C_Item.GetItemInfoInstant = function(id) return id, nil, nil, nil, nil, id == 900 and 12 or 15 end
+    assert(ns.JunkRules.IsQuest(0, 1, 900), "quest by item type")
+    assert(not ns.JunkRules.IsQuest(0, 1, 901), "an ordinary item")
+    local realInfo = env.C_Container.GetContainerItemInfo
+    env.C_Container.GetContainerItemInfo = function() return { itemID = 900, quality = 0, stackCount = 1 } end
+    assert(ns.JunkRules.Check(0, 1) == nil, "a quest-type grey is never listed")
+    ns.db.junk.incinerator.list[900] = true
+    assert(ns.Incinerator.Pending() == 0, "nor counted for the Incinerate button")
+    ns.db.junk.incinerator.list[900] = nil
+    env.C_Container.GetContainerItemInfo, env.C_Item.GetItemInfoInstant = realInfo, realInstant
+end
+print("PASS: quest items never listed")

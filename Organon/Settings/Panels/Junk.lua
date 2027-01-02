@@ -68,15 +68,40 @@ end
 
 local previews = {}
 
-previews.window = P.New(function(canvas) return slots(canvas, "s", 4, THREE) + 4 end)
+-- the overlay at one moment, named by its caption: on screen, or not
+local function scene(canvas, id, y, caption, shown)
+    canvas:Text(id .. ".caption", caption, canvas.width / 2, y, "heading", GOLD, "CENTER")
+    if shown then return slots(canvas, id, y + 20, THREE) end
+    local w = 3 * CELL + 2 * GAP
+    return P.Hidden(canvas, id .. ".hidden", math.floor((canvas.width - w) / 2), y + 20, w, CELL) + 20
+end
+local function bagSlots(free) return string.format(L["Bag slots %d/%d"], free, 64) end
 
-previews.freeSlots = P.New(function(canvas)
-    canvas:Text("free", string.format(L["Bag slots %d/%d"], ns.db.junk.freeSlots or 3, 64), canvas.width / 2, 4, "heading", GOLD, "CENTER")
-    return slots(canvas, "s", 24, THREE) + 4
+previews.window = P.New(function(canvas)
+    return scene(canvas, "s", 4, bagSlots(ns.db.junk.freeSlots or 3), ns.db.junk.enabled == true) + 4
 end)
 
+-- one free slot too many, and few enough
+previews.freeSlots = P.New(function(canvas)
+    local free = ns.db.junk.freeSlots or 3
+    local y = scene(canvas, "before", 4, bagSlots(free + 1), false)
+    return scene(canvas, "after", y + 4, bagSlots(free), true) + 4
+end)
+
+-- when the overlay shows: a moment it does not, then one it does
+previews.visibility = P.New(function(canvas)
+    local id = ns.JunkWindow.Visibility()
+    if id == "low" then return previews.freeSlots.draw(canvas) end
+    if id == "always" then return scene(canvas, "s", 4, L["Always"], true) + 4 end
+    local fighting = id == "ooc"
+    local y = scene(canvas, "before", 4, fighting and L["In Combat"] or L["Mouse Away"], false)
+    return scene(canvas, "after", y + 4, fighting and L["Out of Combat"] or L["Mouseover"], true) + 4
+end)
+
+-- the three cheapest stacks, grey ones only or a white one among them
+local BREAD = { icon = "INV_Misc_Food_11", price = "25c" }
 previews.white = P.New(function(canvas)
-    return slots(canvas, "s", 4, { THREE[1], { icon = "INV_Misc_Rune_01", price = "3s" }, armed({ icon = "INV_Misc_Rune_02", price = "5s" }) }) + 4
+    return slots(canvas, "s", 4, ns.db.junk.includeWhite and { THREE[1], BREAD, THREE[2] } or THREE) + 4
 end)
 
 previews.oneClick = P.New(function(canvas)
@@ -86,9 +111,10 @@ previews.oneClick = P.New(function(canvas)
 end)
 
 previews.auction = P.New(function(canvas)
-    canvas:Text("note", L["Auctionator"], canvas.width / 2, 4, "heading", GOLD, "CENTER")
-    return slots(canvas, "s", 24, { { icon = "INV_Misc_Bone_HumanSkull_01", price = "12c" },
-        { icon = "INV_Misc_Bone_ElfSkull_01", price = "45c" }, { icon = "INV_Misc_Rune_01", price = "2g 5s" } }) + 4
+    local auction = ns.db.junk.useAuctionPrice == true
+    canvas:Text("note", auction and L["Auctionator"] or L["Vendor Prices"], canvas.width / 2, 4, "heading", GOLD, "CENTER")
+    return slots(canvas, "s", 24, auction and { THREE[1], { icon = THREE[3].icon, price = "95c" }, { icon = THREE[2].icon, price = "2g 5s" } }
+        or THREE) + 4
 end)
 
 -- one preview for each list's keys
@@ -108,14 +134,26 @@ previews.autoVendor = P.New(function(canvas)
     plate(canvas, "tip", 4, 48)
     canvas:Text("name", L["Frayed Cloak"], 8, 11, "heading", { 1, 1, 1 })
     canvas:Text("state", L["Marked for Vendor"], 8, 30, "small", RED)
-    canvas:Text("chat", "|cff4fb3ffOrganon|r: " .. string.format(L["Sold %d Marked for Vendor stacks for %s."], 1, "1s 20c"), 0, 62, "small", { 1, 1, 1 })
+    local sold = "|cff4fb3ffOrganon|r: " .. string.format(L["Sold %d Marked for Vendor stacks for %s."], 1, "1s 20c")
+    canvas:Text("chat", ns.db.junk.autoVendor and sold or "", 0, 62, "small", { 1, 1, 1 })
     return 80
 end)
 
--- the lists in miniature, with sample items
+previews.baganator = P.New(function(canvas)
+    plate(canvas, "tip", 4, 48)
+    canvas:Text("name", L["Frayed Cloak"], 8, 11, "heading", { 1, 1, 1 })
+    canvas:Text("state", ns.db.junk.baganator and L["Marked for Vendor"] or "", 8, 30, "small", RED)
+    return 60
+end)
+
+-- the open list in miniature, with sample items
+local listView = ns.JunkLists.VIEWS[1].id
+local CLOAK, TAIL, SPEAR = { "INV_Misc_Cape_01", L["Frayed Cloak"] }, { "INV_Misc_Pelt_Wolf_01", L["Torn Rat Tail"] }, { "INV_Spear_01", L["Crude Spear"] }
+local SAMPLES = { auto = { TAIL, CLOAK, SPEAR }, junk = { CLOAK, SPEAR, TAIL }, keep = { SPEAR, TAIL, CLOAK } }
 previews.lists = P.New(function(canvas)
-    local sample = { { "INV_Misc_Cape_01", L["Frayed Cloak"] }, { "INV_Misc_Pelt_Wolf_01", L["Torn Rat Tail"] }, { "INV_Spear_01", L["Crude Spear"] } }
-    local y, rowH = 4, 30
+    local sample = SAMPLES[listView]
+    canvas:Text("list", ns.JunkLists.Label(listView), canvas.width / 2, 4, "heading", GOLD, "CENTER")
+    local y, rowH = 24, 30
     local bodyH = 3 * rowH + 4
     canvas:Fill("back", 0, y, canvas.width, bodyH, 0.03, 0.025, 0.02, 0.75)
     canvas:Outline("back.edge", 0, y, canvas.width, bodyH, 0.65, 0.49, 0.27, 0.8)
@@ -172,6 +210,7 @@ end)
 local function on() return ns.db.junk.enabled == true end
 local function off() return not on() end
 
+ns.SettingsUI.Describe(L["Make Room Overlay"], L["A small overlay with your cheapest junk, for when your bags are nearly full."])
 ns.SettingsUI.AddPage(L["Make Room Overlay"], function(content)
     local stack = ns.Widgets.Stack(content, { x = 8, y = -8 })
     local needsWindow = L["Make Room Overlay"]
@@ -189,7 +228,7 @@ ns.SettingsUI.AddPage(L["Make Room Overlay"], function(content)
         function() return ns.JunkWindow.Visibility() end,
         function(value) ns.db.junk.visibility = value; ns.JunkWindow.Refresh(); stack:Refresh() end, on, {
             desc = L["When the overlay shows while you carry junk:\n* Always\n* Bags Nearly Full: once you have as few free bag slots as set below\n* Out of Combat: whenever you are not fighting\n* Mouseover: while your mouse is over it\nWhile you carry something on the Marked for Destroy list, it shows whichever you pick."],
-            default = L["Bags Nearly Full"], defaultValue = "low", needs = needsWindow, isDisabled = off, preview = previews.window,
+            default = L["Bags Nearly Full"], defaultValue = "low", needs = needsWindow, isDisabled = off, preview = previews.visibility,
         })
     local function nearlyFull() return on() and ns.JunkWindow.Visibility() == "low" end
     stack:Slider(L["Show at This Many Free Slots or Fewer"], 1, 30, 1,
@@ -243,6 +282,7 @@ ns.SettingsUI.AddPage(L["Make Room Overlay"], function(content)
     stack:Paragraph(L["The overlay's size, spacing, growth and fading are set in Edit Mode, in its own settings."])
 end)
 
+ns.SettingsUI.Describe(L["Item Lists"], L["Lists of items to sell, keep or destroy."])
 ns.SettingsUI.AddPage(L["Item Lists"], function(content)
     local stack = ns.Widgets.Stack(content, { x = 8, y = -8 })
     stack:Section(L["Auto-vendor"])
@@ -251,6 +291,16 @@ ns.SettingsUI.AddPage(L["Item Lists"], function(content)
         function(value) ns.db.junk.autoVendor = value end, true, {
             desc = L["Sells what is on the Marked for Vendor list when you open a vendor, whatever its quality, up to 12 stacks per visit (the game's buyback holds 12). Grey items that are not on the list are not sold. Hold Shift while opening the vendor to skip it. Works with the Make Room Overlay off too."],
             default = L["Off"], preview = previews.autoVendor,
+        })
+
+    stack:Section("Baganator")
+    local function hasBaganator() return ns.JunkBaganator.Available() end
+    stack:Checkbox(L["Share Junk Items with Baganator"],
+        function() return ns.db.junk.baganator == true end,
+        function(value) ns.JunkBaganator.SetEnabled(value) end, hasBaganator, {
+            desc = L["Items you drag into Baganator's Junk category show on the Marked for Vendor list, so Auto-vendor sells them too. To have Baganator's Junk category follow your Marked for Vendor list, choose Organon as the junk plugin in Baganator's settings."],
+            default = L["Off"], needs = "Baganator",
+            isDisabled = function() return not hasBaganator() end, preview = previews.baganator,
         })
 
     stack:Section(L["Key Clicks"])
@@ -271,7 +321,6 @@ ns.SettingsUI.AddPage(L["Item Lists"], function(content)
     end
 
     stack:Section(L["Lists"])
-    local listView = ns.JunkLists.VIEWS[1].id
     local viewItems = {}
     for _, view in ipairs(ns.JunkLists.VIEWS) do viewItems[#viewItems + 1] = { id = view.id, label = view.label } end
     stack:Tabs(viewItems,
@@ -285,10 +334,15 @@ ns.SettingsUI.AddPage(L["Item Lists"], function(content)
     ns.ItemList.Add(stack, {
         rows = 8,
         ids = function() return ns.JunkLists.Ids(listView) end,
-        info = ns.JunkLists.Info,
+        info = function(id)
+            local name, icon, quality = ns.JunkLists.Info(id)
+            if ns.JunkLists.FromBaganator(listView, id) then name = name .. " (Baganator)" end
+            return name, icon, quality
+        end,
+        locked = function(id) return ns.JunkLists.FromBaganator(listView, id) end,
         remove = function(id) ns.JunkLists.Remove(listView, id) end,
         add = function(id, link) ns.JunkLists.Add(listView, id, link) end,
-        clear = function() ns.JunkLists.Clear(listView) end,
+        clear = function() ns.JunkLists.AskClear(listView, function() stack:Refresh() end) end,
         emptyText = L["Nothing in this list yet."],
     })
 end)

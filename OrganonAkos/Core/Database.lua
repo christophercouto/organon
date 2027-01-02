@@ -5,7 +5,12 @@ local DEFAULTS = {
     dbVersion = 1,
     enabled = false,
     solo = false,       -- show your own square outside a group
+    language = "auto",  -- without Organon: "auto" (the game's), "enUS", "ptBR", "ptPT" or "esMX"
+    appearance = "auto",  -- "auto" (match a loaded interface, see Synthesis/) or "blizzard"
     layouts = {},       -- [Edit Mode layout] = { point, x, y }
+    target = false,     -- the square for your enemy target
+    targetLayouts = {}, -- where it sits, per Edit Mode layout
+    targetClicks = {},  -- as clicks, for the target square
     clicks = {},        -- [class][click] = the cast picked for it, or "none"; a click not listed is automatic
 }
 

@@ -9,8 +9,12 @@
 --   end)
 --   stack:Checkbox(L["Name"], get, set, enabled, { desc = ..., preview = preview })
 --
+-- Every preview has to look different for each value of its option, so that changing the option shows what it does
+-- (tools/tests/preview-values.lua checks this). Where an option's Off means that nothing appears, draw Preview.Hidden.
+--
 -- Objects are kept by id and reused, so redrawing never leaks frames.
 local _, ns = ...
+local L = ns.L
 
 local Preview = {}
 ns.Preview = Preview
@@ -125,6 +129,13 @@ local GOLD = { 1, 0.82, 0 }
 local WHITE = { 1, 1, 1 }
 local GREY = { 0.55, 0.55, 0.55 }
 local MENU_ROW = 20
+
+-- the place of something that is not shown with the option as it is now
+function Preview.Hidden(canvas, id, x, y, w, h)
+    canvas:Outline(id .. ".edge", x, y, w, h, 0.5, 0.5, 0.5, 0.3)
+    canvas:Text(id .. ".text", L["Hidden"], x + w / 2, y + h / 2 - 6, "small", GREY, "CENTER")
+    return y + h
+end
 
 -- One of Blizzard's dropdown menus (the gear menu, a filter menu) as the game draws it: a dark box with a thin
 -- grey edge, an optional gold title, rows with square checkboxes or round radios, submenu arrows and dividers.

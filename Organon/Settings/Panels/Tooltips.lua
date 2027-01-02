@@ -60,9 +60,12 @@ end
 local cratePreview = P.New(function(canvas) return drawTip(canvas, "crate", 0, crateLines(canvas, false)) end)
 local crateShiftPreview = P.New(function(canvas) return drawTip(canvas, "crate", 0, crateLines(canvas, true)) end)
 local crateItemPreview = P.New(function(canvas)
-    local lines = { { L["Copper Ore"], WHITE } }
-    if tips().markCrateItems then lines[2] = { L["Waylaid Crate item"], GOLD } end
-    return drawTip(canvas, "item", 0, lines)
+    local name, mark = { L["Copper Ore"], WHITE }, { L["Waylaid Crate item"], GOLD }
+    if not tips().markCrateItems then return drawTip(canvas, "item", 0, { name }) end
+    if ns.WaylaidCrates.ItemMarks() ~= "shift" then return drawTip(canvas, "item", 0, { name, mark }) end
+    local y = drawTip(canvas, "item", 0, { name })
+    canvas:Text("shift", L["Hold Shift"], canvas.width / 2, y + 8, "small", GOLD, "CENTER")
+    return drawTip(canvas, "itemshift", y + 26, { name, mark })
 end)
 
 -- Blizzard's own words for the stats, as on a real tooltip; white, or green where the game has them green
@@ -170,6 +173,7 @@ local function buildContent(stack)
 end
 
 -- Page ---------------------------------------------------------------------------------------
+ns.SettingsUI.Describe(L["Tooltips"], L["Extra lines and stat colors on item tooltips."])
 ns.SettingsUI.AddPage(L["Tooltips"], function(content)
     local stack = ns.Widgets.Stack(content, { x = 8, y = -8 })
     buildContent(stack)

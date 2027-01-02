@@ -4,7 +4,8 @@ local Helpers = require("helpers")
 
 local NAMES = { [527] = "Dispel Magic", [528] = "Cure Disease", [552] = "Abolish Disease", [4987] = "Cleanse",
     [1152] = "Purify", [2782] = "Remove Curse", [2893] = "Abolish Poison", [8946] = "Cure Poison", [526] = "Cure Poison",
-    [2870] = "Cure Disease", [475] = "Remove Lesser Curse", [19505] = "Devour Magic", [20594] = "Stoneform" }
+    [2870] = "Cure Disease", [475] = "Remove Lesser Curse", [19505] = "Devour Magic", [20594] = "Stoneform",
+    [1299026] = "Quebrar Maldição" }
 
 local env, ns = Helpers.load("OrganonAkos")
 local Spells = ns.Spells
@@ -50,6 +51,10 @@ assert(not next(plan.types))
 assert(plan.own.ctrlRight.value == "Stoneform" and plan.own.ctrlLeft.value == "item:9030")
 assert(plan.ownTypes.Magic and plan.ownTypes.Poison)
 assert(not plan.clicks.ctrlLeft)
+
+-- the Orc racial is found by its id, whatever the client calls it
+plan = Spells.Plan(world("WARRIOR", { ["Quebrar Maldição"] = { { id = 1299026 } } }))
+assert(plan.own.ctrlLeft.value == "Quebrar Maldição" and plan.ownTypes.Curse and not plan.clicks.ctrlLeft)
 
 -- the player's own choice wins, "none" empties a click, and the icons follow the button that removes them
 local book = { Cleanse = { { id = 4987 } }, Purify = { { id = 1152 } } }
@@ -112,13 +117,19 @@ Helpers.fire(env, "ADDON_LOADED", "OrganonAkos")
 Helpers.fire(env, "PLAYER_LOGIN")
 assert(ns.db.enabled == false, "off by default")
 assert(#ns.Block.squares == 0, "nothing is built while off")
+local function listening(event)
+    for _, frame in ipairs(env.frames) do if frame.events[event] then return true end end
+    return false
+end
+assert(not listening("BAG_UPDATE_DELAYED") and not listening("SPELLS_CHANGED"), "nothing is watched while off")
 
 ns.Block.SetEnabled(true)
 local squares = ns.Block.squares
-assert(#squares == 45 and state.slots == 45 * 6)
+assert(#squares == 45 and state.slots == 45 * 9 + 2)
 local party = squares[2]
 assert(party.attributes.unit == "party1" and party.attributes.spell1 == "Dispel Magic" and party.attributes.type2 == "")
 assert(party.container.enabled.Magic == true and party.container.enabled.Curse == false)
+assert(party.container.enabled.crowdMagic == true and party.container.enabled.crowdCurse == false)
 assert(state.drivers[party]:find("@party1,exists", 1, true))
 
 assert(party.corners.Magic == "TOPLEFT" and party.corners.Disease == "BOTTOMRIGHT")
@@ -153,6 +164,19 @@ Helpers.fire(senv, "ADDON_LOADED", "OrganonAkos")
 sns.Block.SetEnabled(true)
 assert(sns.Block.squares[1].corners.Poison == "TOPLEFT" and sns.Block.squares[1].corners.Disease == "BOTTOMRIGHT")
 
+-- a loot that changes nothing sets nothing again
+assert(listening("BAG_UPDATE_DELAYED"))
+env.C_Timer = { After = function(_, fn) fn() end }
+local writes, set = 0, party.SetAttribute
+rawset(party, "SetAttribute", function(...) writes = writes + 1; set(...) end)
+Helpers.fire(env, "BAG_UPDATE_DELAYED")
+assert(writes == 0, "nothing changed, nothing set")
+ns.db.clicks.PRIEST = { right = "dispelMagic" }
+Helpers.fire(env, "BAG_UPDATE_DELAYED")
+assert(writes > 0 and party.attributes.spell2 == "Dispel Magic", "a change is applied")
+ns.db.clicks.PRIEST = nil
+rawset(party, "SetAttribute", set)
+
 ns.Block.SetClick("right", "dispelMagic")
 assert(party.attributes.spell2 == "Dispel Magic")
 ns.Block.SetClick("right", nil)
@@ -179,7 +203,89 @@ env.CreateFrame = function(kind, name, parent, template)
 end
 env.Settings = { RegisterCanvasLayoutCategory = function(c) return c end, RegisterAddOnCategory = function() end }
 ns.Options.Register()
-assert(#rows == 8)
+assert(#rows == 9)   -- eight clicks and, without Organon, the language
 rows[1](nil, { CreateRadio = function(_, label) picked[#picked + 1] = label end })
 assert(picked[1] == "Automatic (Dispel Magic)" and picked[2] == "Nothing" and picked[3] == "Dispel Magic")
 print("akos settings: ok")
+
+-- with Organon the page is in its window, under an Akos header, and Blizzard's Options gets none
+local game, akos, organon = Helpers.load("OrganonAkos", { with = "Organon" })
+Helpers.fire(game, "ADDON_LOADED", "Organon")
+Helpers.fire(game, "ADDON_LOADED", "OrganonAkos")
+game.UnitClass, game.Enum, game.C_Spell, game.C_Item = env.UnitClass, env.Enum, env.C_Spell, env.C_Item
+game.C_SpellBook = env.C_SpellBook
+akos.Block.Apply = function() end
+local found
+for _, page in ipairs(organon.SettingsUI.GetPages()) do
+    if page.section == "Akos" then found = page.name end
+end
+assert(found == "Debuff Removal", "a page under its own header")
+organon.SettingsWindow.Show(found)
+local shown = table.concat(Helpers.texts(organon.SettingsWindow.GetFrame()), "\n")
+assert(shown:find("Show Removal Squares", 1, true) and shown:find("Control + Right-Click", 1, true), "its options")
+local added = 0
+game.Settings = { RegisterCanvasLayoutCategory = function(c) return c end, RegisterAddOnCategory = function() added = added + 1 end }
+akos.Options.Register()
+assert(added == 0, "nothing in Blizzard's Options")
+print("akos in organon: ok")
+
+
+-- the skins: Automatic matches a loaded interface, Blizzard leaves the squares alone
+local function skinned(loaded, appearance)
+    local env, ns = Helpers.load("OrganonAkos")
+    env.C_AddOns.IsAddOnLoaded = function(name) return name == loaded end
+    local S = { Panel = function() end, Font = function(text) text.refonted = true end,
+        GetPanelColor = function() return 0.1, 0.1, 0.1, 1 end }
+    env.EllesmereUI = { RegisterSkin = function(name, fn) assert(name == "OrganonAkos"); ns.run = function() fn(S) end end }
+    Helpers.fire(env, "ADDON_LOADED", "OrganonAkos")
+    if appearance then ns.db.appearance = appearance end
+    ns.Synthesis.Start()
+    local square, icon = Helpers.newFrame(), Helpers.newFrame()
+    square.back, square.fill, square.name = Helpers.newFrame(), Helpers.newFrame(), Helpers.newFrame()
+    for _, piece in ipairs({ square.back, square.fill }) do
+        rawset(piece, "SetTexture", function(self, path) self.path = path end)
+        rawset(piece, "SetColorTexture", function(self) self.path = "colour" end)
+    end
+    rawset(icon, "SetTexCoord", function(self) self.cropped = true end)
+    ns.Synthesis.Square(square)
+    ns.Synthesis.Icon(icon)
+    return ns, square, icon
+end
+local sk, square, icon = skinned(nil)
+assert(not sk.Synthesis.Active() and not square.fill.path and not icon.cropped, "nothing to match")
+sk, square, icon = skinned("FlareUI", "blizzard")
+assert(not square.fill.path and not icon.cropped, "Blizzard picked")
+sk, square, icon = skinned("FlareUI")
+assert(square.fill.path and square.back.path == "colour" and icon.cropped, "matched at once")
+sk, square, icon = skinned("EllesmereUI")
+assert(not square.fill.path and not icon.cropped, "nothing until EllesmereUI runs the skin")
+sk.run()
+assert(square.fill.path and square.name.refonted and icon.cropped, "then what was already built is painted")
+print("akos skins: ok")
+
+-- the target square: what each class takes off an enemy, off until asked for, and read again with each target
+local enemy = Spells.Enemy(world("PRIEST", { ["Dispel Magic"] = { { id = 527 }, { id = 988 } } }))
+assert(enemy.clicks.left.value == "Dispel Magic" and enemy.clicks.shiftLeft.value == 527 and enemy.types.Magic)
+assert(not next(Spells.Enemy(world("MAGE", {})).types), "nothing for a mage")
+NAMES[19801] = "Tranquilizing Shot"
+enemy = Spells.Enemy(world("HUNTER", { ["Tranquilizing Shot"] = { { id = 19801 } } }))
+assert(enemy.types.Enrage and not enemy.types.Magic and not enemy.clicks.shiftLeft)
+enemy = Spells.Enemy(world("HUNTER", { ["Tranquilizing Shot"] = { { id = 19801 } } }), { left = "none" })
+assert(not next(enemy.types))
+
+local target = ns.Block.target
+local read = 0
+rawset(target.container, "UpdateAllAuras", function() read = read + 1 end)
+ns.Block.SetEnabled(true)
+assert(not state.drivers[target], "off until asked for")
+Helpers.fire(env, "PLAYER_TARGET_CHANGED")
+assert(read == 0)
+ns.Block.SetTarget(true)
+assert(state.drivers[target] == "[@target,harm,nodead] show; hide")
+assert(target.attributes.unit == "target" and target.attributes.spell1 == "Dispel Magic")
+assert(target.container.enabled.Magic == true and target.container.enabled.Enrage == false)
+Helpers.fire(env, "PLAYER_TARGET_CHANGED")
+assert(read == 1, "the new target is read")
+ns.Block.SetTargetClick("left", "none")
+assert(not state.drivers[target] and target.attributes.type1 == "")
+print("akos target: ok")

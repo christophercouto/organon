@@ -43,6 +43,8 @@ function methods.GetRegions() end
 function methods.SetPoint() end
 function methods.CreateFontString(self) return Helpers.newFrame(self) end
 function methods.CreateTexture(self) return Helpers.newFrame(self) end
+function methods.CreateMaskTexture(self) return Helpers.newFrame(self) end
+function methods.SetTextColor(self, r, g, b) self.textColor = table.concat({ r or 1, g or 1, b or 1 }, " ") end
 function methods.SetAtlas() return true end
 
 function Helpers.newFrame(parent)

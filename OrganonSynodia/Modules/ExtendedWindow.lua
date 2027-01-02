@@ -4,6 +4,7 @@
 --   * Blizzard's list, rows, scroll bar, selection, tooltip, right-click menu and buttons are all reused as they are.
 --   * The second list is built from Blizzard's own scroll-box and row templates (no art of ours). It shares Blizzard's
 --     one selection, so Send Message and Group Invite work for a row on either side.
+--   * A player's tooltip also names their zone, which the game sends with the listing but Blizzard doesn't show.
 --   * Players are taken out of the left list by the same secure post-hook the filters use (GearMenu.FilterResults),
 --     so every result appears exactly once and the Inline Filter applies to both sides.
 -- No Blizzard function or field is replaced. Off by default (OrganonSynodiaDB.extendedWindow); needs a /reload to undo.
@@ -119,6 +120,26 @@ local function build(browse)
         end
     end)
     ScrollUtil.InitScrollBoxListWithScrollBar(box, bar, view)
+end
+
+-- The zone goes under everything Blizzard wrote in the row's tooltip, in the tooltip's own style. Blizzard sizes the
+-- tooltip again every time it fills it, so the extra height never adds up.
+local TIP_MARGIN, TIP_BOTTOM, TIP_GAP = 11, 14, 8        -- the spacing Blizzard uses in this tooltip
+local zoneLine
+local function showZone(tooltip, id)
+    if zoneLine then zoneLine:Hide() end
+    if ns.Lockdown.IsActive() or not tContains(ns.GearMenu.playerIds, id) then return end
+    local leader = C_LFGList.GetSearchResultLeaderInfo(id)
+    local zone = leader and leader.areaName
+    if not zone or zone == "" then return end
+    if not zoneLine then
+        zoneLine = tooltip:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+        zoneLine:SetPoint("BOTTOMLEFT", tooltip, "BOTTOMLEFT", TIP_MARGIN, TIP_BOTTOM)
+    end
+    zoneLine:SetText(_G.ZONE_COLON .. " |cffffffff" .. zone .. "|r")
+    zoneLine:Show()
+    tooltip:SetWidth(math.max(tooltip:GetWidth(), zoneLine:GetWidth() + 2 * TIP_MARGIN))
+    tooltip:SetHeight(tooltip:GetHeight() + zoneLine:GetHeight() + TIP_GAP)
 end
 
 -- Create Listing, laid out like retail's Dungeon Finder: the category buttons (Dungeons, Quests & Zones, ...) get a
@@ -332,6 +353,9 @@ function Ext.Start(attempt)
     build(browse)
     moveActions(browse)
     hooksecurefunc(browse, "UpdateButtonState", showSelection)
+    if _G.LFGBrowseSearchEntryTooltip_UpdateAndShow then
+        hooksecurefunc("LFGBrowseSearchEntryTooltip_UpdateAndShow", showZone)
+    end
     splitListing()
     extendBackground(browse)
     if browse.NoResultsFound then browse.NoResultsFound:SetWidth(480) end    -- stock 240 wraps for the narrow window

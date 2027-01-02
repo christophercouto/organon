@@ -6,6 +6,7 @@
 --       ids = function() return { itemID, ... } end,
 --       info = function(id) return name, icon, quality end,
 --       remove = function(id) end, add = function(id, link) end, clear = function() end,
+--       locked = function(id) return true end,   -- optional: this row cannot be removed here
 --       dropText = "...", emptyText = "...", clearText = "...",
 --   })
 --
@@ -224,7 +225,7 @@ function ItemList.Add(stack, config)
     zone:RegisterEvent("CURSOR_CHANGED")
     zone:SetScript("OnEvent", paintZone)
 
-    local clear = ns.Widgets.Button(list, config.clearText or L["Clear list"], 120, 26)
+    local clear = ns.Widgets.Button(list, config.clearText or L["Clear List"], 120, 26)
     clear:SetPoint("LEFT", zone, "RIGHT", 8, 0)
     clear:SetScript("OnClick", function()
         ns.Sounds.Play("click")
@@ -244,6 +245,7 @@ function ItemList.Add(stack, config)
                 row.icon:SetTexture(icon)
                 row.name:SetText(name)
                 row.name:SetTextColor(qualityColor(quality))
+                row.remove:SetShown(not (config.locked and config.locked(id)))
                 row:Show()
             else
                 row.itemID = nil
@@ -264,7 +266,11 @@ function ItemList.Add(stack, config)
             local at = maxOffset > 0 and (self.offset / maxOffset) or 0
             self.thumb:SetPoint("TOPRIGHT", body, "TOPRIGHT", -3, -4 - travel * at)
         end
-        if clear.SetEnabled then clear:SetEnabled(#ids > 0) end
+        local removable = 0
+        for _, id in ipairs(ids) do
+            if not (config.locked and config.locked(id)) then removable = removable + 1 end
+        end
+        if clear.SetEnabled then clear:SetEnabled(removable > 0) end
     end
 
     stack.y = stack.y - height - stack.spacing

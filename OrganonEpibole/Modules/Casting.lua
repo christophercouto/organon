@@ -1,7 +1,9 @@
--- Epibole ("a casting upon"), mouseover casting: keys and mouse buttons that cast on the unit frame under the pointer, without changing the target.
---   Keys: while the pointer is on a unit frame, and only then, the bound keys click a hidden secure button that casts on
+-- Epibole ("a casting upon"), mouseover casting: keys and mouse buttons that cast on the unit under the pointer, without changing the target.
+--   Keys: while the pointer is on a unit frame, the bound keys click a hidden secure button that casts on
 --   "mouseover". They act on press or release as the game's own setting for action bars says.
 --   Mouse buttons: secure attributes on the unit frame itself, which its click handler already reads.
+--   Nameplates and characters in the world are no frames to click: there the game itself says what is under the pointer
+--   ("mouseover"), and keys and mouse buttons alike are bound to the hidden button while it is a unit they can act on.
 -- Blizzard's Click Cast Bindings keep their place: a click bound there is handled before ours.
 -- Everything here can only change out of combat; a change made in combat waits for its end.
 local _, ns = ...
@@ -19,6 +21,7 @@ local frames = {}       -- unit frame -> the attributes we set on it, { [name] =
 local waiting = {}      -- unit frames met in combat
 local pending = false   -- something changed in combat
 local searchLater = false
+local painted = {}      -- what the unit frames were last given
 
 function Casting.IsEnabled() return ns.db.enabled == true end
 
@@ -74,9 +77,17 @@ local ENTER = [[
 ]]
 local LEAVE = [[
     if hovered == self then
-        owner:ClearBindings()
         hovered = nil
+        owner:ClearBindings()
+        owner:SetAttribute("state-world", 0)    -- the driver says anew what is under the pointer now
     end
+]]
+-- the unit under the pointer: 2 one the player can attack, 1 any other, 0 none. On a unit frame its own keys stay.
+local WORLD = "[@mouseover,harm] 2; [@mouseover,exists] 1; 0"
+local WORLD_CHANGED = [[
+    if hovered then return end
+    self:ClearBindings()
+    if newstate == 1 or newstate == 2 then self:RunAttribute("bind-" .. newstate) end
 ]]
 
 -- an attribute let go gets back what was there: other addons keep clicks of their own on these frames
@@ -116,7 +127,7 @@ end
 -- adopt a frame that turned up while the feature runs
 local function meet(frame)
     if header and Casting.IsEnabled() and adopt(frame) then
-        paint(frame, Casting.FrameAttributes(Bindings.Plan()))
+        paint(frame, painted)
     end
 end
 
@@ -175,8 +186,9 @@ end
 
 -- Applying -------------------------------------------------------------------------------------------
 local function build()
-    header = CreateFrame("Frame", "OrganonEpiboleHeader", UIParent, "SecureHandlerBaseTemplate")
+    header = CreateFrame("Frame", "OrganonEpiboleHeader", UIParent, "SecureHandlerStateTemplate")
     header:SetAttribute("bind", "return")
+    header:SetAttribute("_onstate-world", WORLD_CHANGED)
     keyButton = CreateFrame("Button", BUTTON_NAME, UIParent, "SecureActionButtonTemplate")
     keyButton:RegisterForClicks("AnyDown", "AnyUp")     -- the template acts on the one the game's setting asks for
     keyButton:SetAttribute("unit", "mouseover")
@@ -189,18 +201,52 @@ local function build()
 end
 
 local keyAttributes = {}
--- the hidden button's attributes, and the code that points the keys at it
+-- the sides an action is of use to in the world. A spell for friends leaves its key alone over an enemy, where that key may
+-- be wanted for the target, and the other way around. Nobody can tell for a macro.
+local function sides(action)
+    if action.kind ~= "spell" or not (C_Spell.IsSpellHelpful and C_Spell.IsSpellHarmful) then return true, true end
+    local helps, harms = C_Spell.IsSpellHelpful(action.value), C_Spell.IsSpellHarmful(action.value)
+    if helps == harms then return true, true end
+    return helps, harms
+end
+
+-- the hidden button's attributes, and the code that points the keys at it: on a unit frame, and in the world over a friend
+-- and over an enemy. The plain left and right button stay the game's in the world: they turn the camera and select.
 function Casting.KeySetup(plan)
-    local keys, set, lines = {}, {}, {}
+    local keys, set = {}, {}
+    local frame, friend, enemy = {}, {}, {}
     for key in pairs(plan) do
-        if not Casting.SplitButton(key) then keys[#keys + 1] = key end
+        if key ~= "BUTTON1" and key ~= "BUTTON2" then keys[#keys + 1] = key end
     end
     table.sort(keys)
     for i, key in ipairs(keys) do
         for name, value in pairs(attributes(plan[key], false)) do set["*" .. name .. "-hc" .. i] = value end
-        lines[i] = string.format("self:SetBindingClick(true, %q, %q, %q)", key, BUTTON_NAME, "hc" .. i)
+        local line = string.format("self:SetBindingClick(true, %q, %q, %q)", key, BUTTON_NAME, "hc" .. i)
+        local helps, harms = sides(plan[key])
+        if not Casting.SplitButton(key) then frame[#frame + 1] = line end
+        if helps then friend[#friend + 1] = line end
+        if harms then enemy[#enemy + 1] = line end
     end
-    return set, #lines > 0 and table.concat(lines, "\n") or "return"
+    local function code(lines) return #lines > 0 and table.concat(lines, "\n") or "return" end
+    return set, code(frame), code(friend), code(enemy)
+end
+
+-- The game looks at drivers five times a second. Told that the pointer met another unit, it looks at once, so that a key
+-- pressed right away is not too early.
+local listens = false
+local function watchWorld(on)
+    UnregisterStateDriver(header, "world")
+    header:SetAttribute("state-world", 0)
+    if on then RegisterStateDriver(header, "world", WORLD) end
+    local manager = SecureStateDriverManager
+    if not manager then return end
+    if on and not manager:IsEventRegistered("UPDATE_MOUSEOVER_UNIT") then
+        manager:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
+        listens = true
+    elseif not on and listens then
+        manager:UnregisterEvent("UPDATE_MOUSEOVER_UNIT")
+        listens = false
+    end
 end
 
 -- search: also look through every frame of the interface, which is worth it only when new ones may be there
@@ -220,16 +266,19 @@ function Casting.Apply(search)
         findFrames()
         if search then searchFrames() end
     end
-    local set, code = Casting.KeySetup(plan or {})
+    local set, code, friend, enemy = Casting.KeySetup(plan or {})
     for name in pairs(keyAttributes) do
         if set[name] == nil then keyButton:SetAttribute(name, nil) end
     end
     for name, value in pairs(set) do keyButton:SetAttribute(name, value) end
     keyAttributes = set
     header:SetAttribute("bind", code)
+    header:SetAttribute("bind-1", friend)
+    header:SetAttribute("bind-2", enemy)
     ClearOverrideBindings(header)       -- the pointer may be on a frame now; the next one it enters has the new keys
-    local onFrames = plan and Casting.FrameAttributes(plan) or {}
-    for frame in pairs(frames) do paint(frame, onFrames) end
+    watchWorld(plan ~= nil)
+    painted = plan and Casting.FrameAttributes(plan) or {}
+    for frame in pairs(frames) do paint(frame, painted) end
 end
 
 function Casting.IsWaiting() return pending end
@@ -255,5 +304,12 @@ function Casting.Start()
     ns:RegisterEvent("SPELLS_CHANGED", function() later(0.2) end)
     -- other addons make their frames as they start, and some more as a group grows
     ns:RegisterEvent("PLAYER_ENTERING_WORLD", function() later(2, true) end)
-    ns:RegisterEvent("GROUP_ROSTER_UPDATE", function() later(1, true) end)
+    local most = {}         -- the largest party and raid seen: new frames come with growth, not with every change
+    ns:RegisterEvent("GROUP_ROSTER_UPDATE", function()
+        local kind = IsInRaid and IsInRaid() and "raid" or "party"
+        local size = GetNumGroupMembers and GetNumGroupMembers()
+        local grew = not size or size > (most[kind] or 0)
+        if size and grew then most[kind] = size end
+        later(1, grew)
+    end)
 end

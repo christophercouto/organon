@@ -19,7 +19,9 @@ local function settings() return ns.db and ns.db.junk end
 -- Marks ----------------------------------------------------------------------
 function Rules.GetMark(id)
     local s = settings()
-    return s and s.marks[id] or nil
+    if not s then return nil end
+    -- the player's own mark wins; otherwise Baganator's Junk category counts as Marked for Vendor
+    return s.marks[id] or (ns.JunkBaganator and ns.JunkBaganator.Has(id) and "junk") or nil
 end
 
 function Rules.SetMark(id, mark)
@@ -27,6 +29,7 @@ function Rules.SetMark(id, mark)
     if not s or type(id) ~= "number" then return end
     if mark ~= "junk" and mark ~= "keep" then mark = nil end
     s.marks[id] = mark
+    if ns.JunkBaganator then ns.JunkBaganator.Changed() end
 end
 
 -- a middle click on a stack in the overlay: never listed again, the same as marking the item to keep
@@ -55,6 +58,18 @@ function Rules.VendorPrice(id)
     return nil
 end
 
+-- A quest item by either sign: the bag slot says so, or the item's type is Quest.
+local QUEST_CLASS = (Enum and Enum.ItemClass and Enum.ItemClass.Questitem) or 12
+function Rules.IsQuest(bag, slot, id)
+    local quest = C_Container.GetContainerItemQuestInfo and C_Container.GetContainerItemQuestInfo(bag, slot)
+    if quest and (quest.isQuestItem or quest.questID) then return true end
+    if C_Item and C_Item.GetItemInfoInstant then
+        local class = select(6, C_Item.GetItemInfoInstant(id))
+        return class == QUEST_CLASS
+    end
+    return false
+end
+
 -- One slot ---------------------------------------------------------------------
 -- Returns nil when the slot may not be listed, "pending" when item data is still loading,
 -- else a record { bag, slot, id, link, icon, count, quality, value, confirm }.
@@ -64,7 +79,7 @@ function Rules.Check(bag, slot)
     local info = C_Container.GetContainerItemInfo(bag, slot)
     if not info or not info.itemID or info.isLocked then return nil end
     local id = info.itemID
-    local mark = s.marks[id]
+    local mark = Rules.GetMark(id)
     if mark == "keep" then return nil end
     local quality = info.quality
     if quality == nil then return "pending" end
@@ -72,8 +87,7 @@ function Rules.Check(bag, slot)
     -- grey always; white when "Include White Items" is on or the player marked it; green only when marked; never better
     if quality > UNCOMMON or (quality > COMMON and not marked) then return nil end
     if quality > POOR and not marked and not s.includeWhite then return nil end
-    local quest = C_Container.GetContainerItemQuestInfo and C_Container.GetContainerItemQuestInfo(bag, slot)
-    if quest and (quest.isQuestItem or quest.questID) then return nil end
+    if Rules.IsQuest(bag, slot, id) then return nil end
     if C_Container.GetContainerItemEquipmentSetInfo and C_Container.GetContainerItemEquipmentSetInfo(bag, slot) then return nil end
     if not marked and info.isBound and info.hasNoValue then return nil end
     local count = info.stackCount or 1
