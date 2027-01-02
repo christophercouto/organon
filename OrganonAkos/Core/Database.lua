@@ -5,7 +5,7 @@ local DEFAULTS = {
     dbVersion = 1,
     enabled = false,
     solo = false,       -- show your own square outside a group
-    language = "auto",  -- without Organon: "auto" (the game's), "enUS", "ptBR", "ptPT" or "esMX"
+    language = "auto",  -- without Organon: "auto" (the game's), "enUS", "ptBR", "ptPT", "esES" or "esMX"
     appearance = "auto",  -- "auto" (match a loaded interface, see Synthesis/) or "blizzard"
     layouts = {},       -- [Edit Mode layout] = { point, x, y }
     target = false,     -- the square for your enemy target

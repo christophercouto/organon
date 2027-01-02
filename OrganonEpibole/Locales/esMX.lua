@@ -1,7 +1,7 @@
--- Epibole: Latin American Spanish. Blizzard's own terms are kept as the Spanish client writes them.
+-- Epibole: Spanish, as Latin America writes it. esES.lua holds the lines Spain words differently. Blizzard's own terms are kept as the Spanish client writes them.
 -- A key left out stays in English.
 local _, ns = ...
-if ns.locale ~= "esMX" then return end
+if ns.locale ~= "esMX" and ns.locale ~= "esES" then return end
 local L = ns.L
 
 L["Mouseover Casting"] = "Lanzamiento con el cursor"
@@ -50,7 +50,7 @@ L["Party Member"] = "Miembro del grupo"
 L["Your spell"] = "Tu hechizo"
 L["Cast on the Unit You Point At"] = "Lanzar en la unidad señalada"
 L["While your pointer is on a unit frame, a nameplate or a character in the world, the keys and mouse buttons below cast on that unit, and your target stays as it is. Away from units, the same keys do what they always do. On nameplates and characters, healing spells leave their keys alone over enemies, attacks leave theirs alone over friends, and plain left and right clicks stay as they are."] = "Con el cursor sobre un marco de unidad, una placa de nombre o un personaje en el mundo, las teclas y los botones del mouse de abajo lanzan sobre esa unidad, y tu objetivo no cambia. Lejos de las unidades, las mismas teclas hacen lo de siempre. En placas y personajes, los hechizos de sanación dejan libres sus teclas sobre enemigos, los ataques dejan libres las suyas sobre aliados, y los clics simples izquierdo y derecho no cambian."
-L["Clicks set in Blizzard's own Click Cast Bindings come first."] = "Los clics definidos en los Click Cast Bindings de Blizzard tienen prioridad."
+L["Clicks set in Blizzard's own Click Cast Bindings come first."] = "Los clics definidos en los Lanzamientos con clics de Blizzard tienen prioridad."
 L["Off"] = "Desactivado"
 
 -- Without Organon: a window of its own, and the language

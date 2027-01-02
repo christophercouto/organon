@@ -18,3 +18,8 @@ L["A listing taken down while you look at the list is hidden once your pointer l
 L["Reset filters"] = "Repor filtros"
 L["Type /reload for a change to take full effect."] = "Escreva /reload para a alteração ter pleno efeito."
 L["The game hides listings from addons in here. They come back when you leave."] = "O jogo esconde as listagens aos addons aqui. Voltam quando sair."
+
+-- wording Portugal keeps where Brazil's differs
+L["Every listing still shows only once. The rows and their right-click menu stay as they are. A player's tooltip also shows their zone."] = "Cada listagem continua a aparecer uma só vez. As linhas e o menu do botão direito ficam como estão. A dica de um jogador também mostra a zona dele."
+L["If the filters are missing the first time you open the gear menu, close it and open it once more."] = "Se os filtros não aparecerem da primeira vez que abrir o menu da roda, feche-o e abra-o outra vez."
+L["Clears the filters you picked in the Group Browser each time you log in. While this is off, they are remembered."] = "Limpa os filtros escolhidos na Busca de grupos sempre que entra no jogo. Com isto desativado, são lembrados."

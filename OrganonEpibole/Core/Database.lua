@@ -9,7 +9,7 @@ ns.Database = Database
 
 local DEFAULTS = {
     dbVersion = DB_VERSION,
-    language = "auto",      -- without Organon: "auto" (the game's), "enUS", "ptBR", "ptPT" or "esMX"
+    language = "auto",      -- without Organon: "auto" (the game's), "enUS", "ptBR", "ptPT", "esES" or "esMX"
     enabled = false,
     global = {              -- shared by every character: id -> key, or false for none; these two are the game's own
         target = "BUTTON1", menu = "BUTTON2", dispel = false, resurrect = false, trinket1 = false, trinket2 = false,

@@ -15,7 +15,7 @@ local WIDTH, HEIGHT = 680, 600
 local LANGUAGES = {
     { id = "auto", label = L["Automatic"] }, { id = "enUS", label = "English" },
     { id = "ptBR", label = "Português (Brasil)" }, { id = "ptPT", label = "Português (Portugal)" },
-    { id = "esMX", label = "Español (Latinoamérica)" },
+    { id = "esES", label = "Español (España)" }, { id = "esMX", label = "Español (Latinoamérica)" },
 }
 
 local frame

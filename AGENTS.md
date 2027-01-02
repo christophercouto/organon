@@ -26,12 +26,12 @@ when two solutions both work, take the one that adds less.
 | `Organon/` | core. depends on no other addon |
 | `OrganonSynodia/` | looking for group. runs alone, or as a page of core's settings |
 | `OrganonEpibole/` | mouseover casting. runs alone, or as a page of core's settings |
-| `OrganonAkos/` | debuff removal. runs alone |
+| `OrganonAkos/` | debuff removal. runs alone, or as a page of core's settings |
 | `*/Core/` | startup, saved settings and their defaults |
 | `*/Modules/` | the features |
 | `*/Settings/` | the options and their previews |
 | `*/Synthesis/` | synthesis: skins that match another interface, in the addons that have one |
-| `*/Locales/enUS.lua` | every word a player reads |
+| `*/Locales/` | every word a player reads. `enUS.lua` is the source, the others translate it |
 | `*/Libs/` | other people's libraries. don't edit them |
 | `tools/tests/` | the tests, and `helpers.lua`, which stands in for the game |
 
@@ -57,10 +57,12 @@ when two solutions both work, take the one that adds less.
 - options that belong to a feature sit under it, and are greyed out while it is off.
 - where a frame sits and how big it is belong in edit mode, not in the settings window.
 - every option has a label, a description and a preview in the info panel. the preview shows what the player will see.
-- player-facing text goes through `L["..."]`, with the english in `Locales/enUS.lua`.
+- player-facing text goes through `L["..."]`, with the english in `Locales/enUS.lua`. a new or reworded line also needs its
+  translations, and its old one removed. `tools/tests/locales.lua` checks. use blizzard's own translation of its terms.
+  `ptPT.lua` and `esES.lua` hold only the lines that differ from `ptBR.lua` and `esMX.lua`.
 
-core's settings pages are made with `ns.SettingsUI.AddPage(name, build, section)`. synodia's options are
-described once, in `OrganonSynodia/Settings/Options.lua`, and drawn from there in both places they appear.
+core's settings pages are made with `ns.SettingsUI.AddPage(name, build, section)`. each other addon adds its page to them in
+its `Settings/OrganonPage.lua`, and shows its options by itself when core isn't there. change both.
 
 ## writing code
 

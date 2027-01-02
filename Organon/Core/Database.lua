@@ -9,7 +9,7 @@ ns.Database = Database
 
 local DEFAULTS = {
     dbVersion = DB_VERSION,
-    language = "auto",     -- "auto" (the game's), "enUS", "ptBR", "ptPT" or "esMX"; read by Core/Language.lua
+    language = "auto",     -- "auto" (the game's), "enUS", "ptBR", "ptPT", "esES" or "esMX"; read by Core/Language.lua
     convenience = {       -- the Edit Mode page, and the recap of Action Bars
         editModeNudge = false,  -- the positioning controls (X, Y, Undo, arrow keys) on Edit Mode frames; Organon's own frames always have them
         nudgeLayout = "frame",  -- where the controls sit: "frame" (on or beside the selected frame) or "window" (a movable window)

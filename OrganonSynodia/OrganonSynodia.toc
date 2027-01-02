@@ -3,6 +3,7 @@
 ## Notes: Filters, a wider window and small fixes for Blizzard's own Looking For Group window. Works alone or beside Organon.
 ## Notes-ptBR: Filtros, uma janela mais larga e pequenas correções para a janela Procurando grupo da Blizzard. Funciona sozinho ou com o Organon.
 ## Notes-esMX: Filtros, una ventana más ancha y pequeñas correcciones para la ventana Buscar grupo de Blizzard. Funciona solo o junto a Organon.
+## Notes-esES: Filtros, una ventana más ancha y pequeñas correcciones para la ventana Buscar grupo de Blizzard. Funciona solo o junto a Organon.
 ## Author: Christopher
 ## Version: 0.1.0
 ## IconTexture: Interface\AddOns\OrganonSynodia\Media\logo.tga
@@ -16,6 +17,7 @@ Locales\enUS.lua
 Locales\ptBR.lua
 Locales\ptPT.lua
 Locales\esMX.lua
+Locales\esES.lua
 Core\Init.lua
 Core\Database.lua
 Modules\Filters.lua

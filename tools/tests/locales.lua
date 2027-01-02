@@ -60,10 +60,30 @@ local function loaded(folder, locale, saved, with)
     local game, space = Helpers.load(folder, { locale = locale, saved = saved, with = with })
     return space, game
 end
+-- esES only rewords lines that esMX has, and keeps their placeholders and option names
+for _, folder in ipairs({ "Organon", "OrganonSynodia", "OrganonEpibole", "OrganonAkos" }) do
+    local mx, space = strings(folder, "esMX"), { locale = "esES", L = {} }
+    assert(loadfile(folder .. "/Locales/esES.lua"))(folder, space)
+    for key, value in pairs(space.L) do
+        local latin = rawget(mx, key)
+        assert(latin, folder .. " esES, no such line: " .. key)
+        assert(marks(value) == marks(latin), folder .. " esES, placeholders differ: " .. key)
+        for name in key:gmatch("`(.-)`") do
+            local wanted = space.L[name] or mx[name]
+            assert(value:find("`" .. wanted .. "`", 1, true), folder .. " esES, option name differs: " .. name)
+        end
+    end
+end
+
 -- by itself: the game's language, and English where there is no translation
 assert(loaded("Organon", "ptBR").L["Close"] == "Fechar", "Portuguese on a Portuguese client")
 assert(loaded("Organon", "ptBR").L["Open Organon settings"]:find("configurações", 1, true), "Brazilian by itself")
 assert(loaded("Organon", "esMX").L["Close"] == "Cerrar", "Spanish on a Latin American client")
+local spain = loaded("Organon", "esES")
+assert(spain.L["Close"] == "Cerrar", "Spanish on a Spanish client, shared lines included")
+assert(spain.L["Edit Mode"] == "Modo edición", "in Spain's own words")
+assert(loaded("Organon", "esMX").L["Edit Mode"] == "Modo de edición", "and Latin America's are left alone")
+assert(loaded("Organon", "enUS", { OrganonDB = { language = "esES" } }).L["Edit Mode"] == "Modo edición", "European Spanish when chosen")
 assert(loaded("Organon", "enUS").L["Close"] == "Close", "English elsewhere")
 assert(loaded("Organon", "frFR").L["Close"] == "Close", "English where there is no translation")
 

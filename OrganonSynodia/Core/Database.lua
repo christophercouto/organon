@@ -8,7 +8,7 @@ ns.Database = Database
 
 local DEFAULTS = {
     dbVersion = DB_VERSION,
-    language = "auto",      -- without Organon: "auto" (the game's), "enUS", "ptBR", "ptPT" or "esMX"
+    language = "auto",      -- without Organon: "auto" (the game's), "enUS", "ptBR", "ptPT", "esES" or "esMX"
     gearMenu = false,       -- filters in the Group Browser's gear menu...
     gearHidden = {},        -- ..."playstyle" or "noBosses" = true: left out of that menu
     inlineFilter = false,   -- the Filter button, normal window only

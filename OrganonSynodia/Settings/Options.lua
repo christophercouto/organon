@@ -122,7 +122,7 @@ function Options.Build()
             { id = "language", kind = "dropdown", label = L["Language"], reload = true,
                 items = { { id = "auto", label = L["Automatic"] }, { id = "enUS", label = "English" },
                     { id = "ptBR", label = "Português (Brasil)" }, { id = "ptPT", label = "Português (Portugal)" },
-                    { id = "esMX", label = "Español (Latinoamérica)" } },
+                    { id = "esES", label = "Español (España)" }, { id = "esMX", label = "Español (Latinoamérica)" } },
                 default = "auto",
                 get = function() return ns.db.language end,
                 set = function(value) ns.db.language = value end,

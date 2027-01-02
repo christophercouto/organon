@@ -70,7 +70,7 @@ end
 local LANGUAGES = {
     { id = "auto", label = L["Automatic"] }, { id = "enUS", label = "English" },
     { id = "ptBR", label = "Português (Brasil)" }, { id = "ptPT", label = "Português (Portugal)" },
-    { id = "esMX", label = "Español (Latinoamérica)" },
+    { id = "esES", label = "Español (España)" }, { id = "esMX", label = "Español (Latinoamérica)" },
 }
 
 -- how the squares look, shown only where there is an interface to match

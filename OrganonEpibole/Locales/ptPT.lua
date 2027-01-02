@@ -20,3 +20,6 @@ L["While your pointer is on a unit frame, a nameplate or a character in the worl
 L["Epibole settings open in their own window, which you can move."] = "As definições do Epibole abrem numa janela própria, que pode mover."
 L["Open Epibole settings"] = "Abrir as definições do Epibole"
 L["The language Epibole is written in. Automatic follows your game. Words the game supplies, such as spell names, stay in your game's language. A change takes effect after a reload."] = "O idioma em que o Epibole está escrito. Automático segue o do jogo. As palavras que o jogo fornece, como nomes de feitiços, ficam no idioma do jogo. A alteração aplica-se depois de recarregar."
+
+-- wording Portugal keeps where Brazil's differs
+L["No spells bound yet. Add one, or drag it here from your spellbook."] = "Nenhum feitiço tem atalho ainda. Adicione um, ou arraste-o do grimório para cá."

@@ -22,7 +22,7 @@ manner. each is an addon in its own folder, and everything in it is yours to tur
 | <img src="assets/akos-logo.png" width="56" alt=""> | **[organon: ákos](#organon-ákos)** | a remedy | debuff removal | nothing |
 
 inside them works *sýnthesis* (sin-thuh-sis), a putting together: if you use another interface, it dresses organon to match.
-so far it does so for the make room overlay, and for what synodía adds to looking for group.
+so far it does so for the make room overlay, for what synodía adds to looking for group, and for ákos's squares.
 
 ## organon: core
 
@@ -37,9 +37,9 @@ own.
 - **color item stats**: a color for each kind of stat on an item, so they are quicker to tell apart.
 - **sync action bars**: with dual specialization, both sets of talents keep the same action buttons. a recap lists what
   changed.
-- **count spells in macros**: the spellbook stops glowing a spell that a macro on your bars already casts.
+- **count macros in the spellbook**: a spell that a macro on your bars casts no longer glows there as missing.
 - **edit mode nudge**: exact positions for any frame that uses edit mode, blizzard's or another addon's.
-- **one settings window**: organon, synodía and epibolḗ in one place, in the manner of blizzard's own.
+- **one settings window**: organon, synodía, epibolḗ and ákos in one place, in the manner of blizzard's own.
 
 <details>
 <summary><b>make room overlay, item lists, auto-vendor</b></summary>
@@ -56,11 +56,10 @@ own.
   can't be faster than that.
 - scale, icon size, spacing, growth, fading and the rest are in edit mode, in the overlay's own settings.
 - include white items lists the unmarked ones too. nothing above green is ever listed. quest items and equipment sets are
-  left alone.
+  left alone, and a quest item is never incinerated, even if it is marked for destroy.
 - if auctionator is loaded it can price by the last scan instead of the vendor.
 - if polestar or ellesmereui is already deleting junk, organon asks before it switches that off, so only one is at work. say
   no, and nothing changes. turning the overlay off puts theirs back.
-- with baganator: organon can be baganator's junk plugin, and what you drag into its junk category is marked for vendor.
 - it looks like blizzard's own. if you use ellesmereui or flareui, sýnthesis matches it to that: ellesmereui's item
   slots in your theme and font, or flareui's round slots with a bronze rim. to keep blizzard's look, set overlay
   appearance to blizzard. that takes a reload.
@@ -78,6 +77,9 @@ red cross.
 **auto-vendor** sells everything marked for vendor when you open a vendor, up to 12 stacks per
 visit, which is what the game's buyback holds. hold shift to skip it. grey items are sold only
 if they are on that list too. the lists and auto-vendor work with the overlay off.
+
+**with baganator**, if you turn it on, what you drag into its junk category counts as marked for vendor. to have that category
+follow your list in turn, pick organon as the junk plugin in baganator's settings.
 
 </details>
 
@@ -113,23 +115,26 @@ prices come from auctionator's last scan and need auctionator. the rest works wi
 
 change a button with one set of talents, and the other has the change when you switch to it.
 
-- turning it on asks whose buttons to keep. the other set's are replaced, and organon can't bring them back.
+- turning it on asks whose buttons to keep. the other set's are replaced, and organon keeps a copy of them. turn it off, and
+  it asks whether to put them back.
 - where a set can't use the shared spell, it keeps what it has on that button.
 - the last change wins. a spell both sets can use replaces what the other had on that button, even a spell of its own.
 - macros carry over too.
 - **recap**: after a switch, a window lists the buttons that were replaced or emptied, what each held and what it holds now.
-  spells left on none of your bars come first. nothing opens when nothing changed. it can be turned off.
+  spells left on none of your bars come first. it can be turned off.
+- **missing spells**: the recap also lists the class spells on none of your bars, by themselves or in a macro, and macros that
+  name a spell you haven't learned. if no button changed, it opens only when there is something new to list.
 - it is set for each character.
 
 </details>
 
 <details>
-<summary><b>count spells in macros</b></summary>
+<summary><b>count macros in the spellbook</b></summary>
 
 blizzard's spellbook makes a spell glow while it isn't on your action bars, even when a macro on them casts it.
 
 - with this on, such a spell doesn't glow, and its tooltip names the macro.
-- the spellbook's own options menu gets the same tick, beside hide passives.
+- the spellbook's own options menu gets a tick for it, count spells in macros, beside hide passives.
 - all the spells a macro can cast count, whatever its conditions. a macro that names a rank counts for that rank only.
 - the spellbook's search for "missing from action bar" still lists them.
 
@@ -143,6 +148,7 @@ select a frame in edit mode and the controls appear on it, or in a window you ca
 - x and y in units, where 0, 0 is the exact center of the screen.
 - arrow keys move it 1 unit, shift 10. the mouse wheel moves it 1 unit up or down, with shift left or right.
 - undo, one move at a time. reset puts the frame back where it was when you opened edit mode.
+- organon's own frames always have these controls, even with this off.
 
 five extras, each its own option:
 
@@ -157,7 +163,7 @@ five extras, each its own option:
 <details>
 <summary><b>the settings window</b></summary>
 
-`/organon` opens it. organon, synodía and epibolḗ each have a header there, and one list under it.
+`/organon` opens it. organon, synodía, epibolḗ and ákos each have a header there, and one list under it.
 
 - click a name to jump to its options, or fold away the ones you don't need.
 - search goes straight to the option you mean, and lights it up for a moment.
@@ -194,7 +200,7 @@ player names in the pictures are blurred.
 one wider window, on every tab.
 
 - **group browser**: groups and players side by side, each with its own list. every listing shows once. send message
-  and group invite move up beside the dropdowns.
+  and group invite move up beside the dropdowns. a player's tooltip also says which zone they are in.
 - **inline filter toggles**: a quiet row above the lists. for groups, the roles still open, and whether there is
   already a tank or a healer. for players, their roles and their class.
 - **create listing**: the categories stay in view on the left while you fill in the right.
@@ -252,11 +258,12 @@ filter is on, and clears them.
 epicurus it was also the mind turned toward a thing, so as to grasp it directly. aristotle's word for that thing would be
 *tóde ti*: this one, here.
 
-point at a unit frame, a nameplate or a character in the world, and press a key. the spell goes to whoever is under your pointer, and your target stays as it was.
-away from them, the same keys do what they always do.
+point at a unit frame, a nameplate or a character in the world, and press a key. the spell goes to whoever is under your
+pointer, and your target stays as it was. away from them, the same keys do what they always do.
 
 - **one list**: every binding on one page, in the manner of blizzard's own key bindings. two keys for each.
 - **any unit frame**: your own, your target, party, raid and boss, blizzard's or another addon's.
+- **nameplates and the world**: the same keys work on a nameplate, or on the character itself.
 - **quick bind**: open your spellbook, point at a spell, press its key, and go on to the next.
 
 <details>
@@ -301,8 +308,9 @@ there, one for each kind, so two or more can show at once. a click casts the cur
 
 - **only what you can lift**: magic, curse, poison or disease, by the spells, items and racials you have.
 - **click to cure**: you needn't change your target.
-- **the ones that matter**: a gold glow on the icon when it takes away their control, and a bright edge around the
-  square when it comes from a boss.
+- **the ones that matter**: a gold glow on the icon when it takes away their control, and a bright edge around their
+  place when it comes from a boss.
+- **your enemy target**: a square of its own, lit when they have a buff you can take off. it is an option by itself.
 
 <details>
 <summary><b>choosing your clicks</b></summary>
@@ -317,11 +325,24 @@ there, one for each kind, so two or more can show at once. a click casts the cur
 
 </details>
 
+<details>
+<summary><b>the target square</b></summary>
+
+- for priests and warlocks with a felhunter: magic. for shamans: magic, with purge. for hunters: enrage, with tranquilizing shot.
+- left click casts it, and shift + left click the lighter cast, where there is one. right click is free.
+  with core installed, you can change all three.
+- it shows only while you have a living enemy target, and has a place of its own in edit mode.
+
+</details>
+
 **good to know**
 
 - it works alone, and needs no other addon. `/akos` turns it on and off. `/akos solo` keeps your own place up
   outside a group.
+- its settings are in organon's settings when organon is there, and in blizzard's options under addons when it isn't.
 - move the block in edit mode. members out of range fade.
+- if you use ellesmereui or flareui, the squares match it. to keep blizzard's look, set square appearance to blizzard. that
+  takes a reload.
 - the game itself decides what lights up, in a fight and out of it. new spells and items are taken up once the fight ends.
 - settings are saved in `OrganonAkosDB`.
 
@@ -334,8 +355,8 @@ copy the folders you want into `Interface\AddOns\`, inside your `_forever_` fold
 - `OrganonEpibole`: epibolḗ
 - `OrganonAkos`: ákos
 
-all four speak english, portuguese (brazil or portugal) and latin american spanish, and follow the language of your game
-unless you pick another in the settings.
+all four speak english, portuguese (brazil or portugal) and spanish (latin america or spain), and follow the language of your
+game unless you pick another in the settings.
 
 ## on principle
 
@@ -370,9 +391,9 @@ in the making:
 
 ## status
 
-work in progress, and it moves quickly. core and synodía work in the game today. epibolḗ and
-ákos are new, and so are the looks that match ellesmereui and flareui. they are not fully tried there yet. there are
-no releases yet. needs world of warcraft: forever (interface 16001).
+work in progress, and it moves quickly. core and synodía work in the game today. epibolḗ and ákos are new, and so are the
+looks that match ellesmereui and flareui, and the newest options of core. they are not fully tried there yet. there are no
+releases yet. needs world of warcraft: forever (interface 16001).
 
 ## license
 

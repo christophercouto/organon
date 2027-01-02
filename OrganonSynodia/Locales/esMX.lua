@@ -1,7 +1,7 @@
--- Synodia: Latin American Spanish. Blizzard's own terms are kept as the Spanish client writes them.
+-- Synodia: Spanish, as Latin America writes it. esES.lua holds the lines Spain words differently. Blizzard's own terms are kept as the Spanish client writes them.
 -- A key left out stays in English.
 local _, ns = ...
-if ns.locale ~= "esMX" then return end
+if ns.locale ~= "esMX" and ns.locale ~= "esES" then return end
 local L = ns.L
 
 L["Commands: /synodia opens the settings, /synodia filters shows what the filters are doing."] = "Comandos: /synodia abre los ajustes, /synodia filters muestra qué están haciendo los filtros."

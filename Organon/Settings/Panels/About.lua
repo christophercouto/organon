@@ -10,12 +10,12 @@ ns.About = About
 local LANGUAGES = {
     { id = "auto", label = L["Automatic"] }, { id = "enUS", label = "English" },
     { id = "ptBR", label = "Português (Brasil)" }, { id = "ptPT", label = "Português (Portugal)" },
-    { id = "esMX", label = "Español (Latinoamérica)" },
+    { id = "esES", label = "Español (España)" }, { id = "esMX", label = "Español (Latinoamérica)" },
 }
 -- the same button in each, for the preview
 local SAMPLES = {
     enUS = "Open Organon settings", ptBR = "Abrir as configurações do Organon",
-    ptPT = "Abrir as definições do Organon", esMX = "Abrir los ajustes de Organon",
+    ptPT = "Abrir as definições do Organon", esES = "Abrir los ajustes de Organon", esMX = "Abrir los ajustes de Organon",
 }
 
 local preview = ns.Preview.New(function(canvas)
